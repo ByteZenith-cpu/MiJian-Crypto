@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.4.2",
-  "size": 24470461,
+  "version": "1.4.3",
+  "size": 24497248,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "a910d015acff32829299b9be8e8f73f0dda66d1beea9cfee34941f29b396ea90",
-  "setup_sha256": "a87b9bcc4035a65e53d174ab8eb5091e6fea74867fd86ae73cb9ee9b557b78f8",
-  "notes": "写信改为 Ctrl + Alt + V。按 Alt + W 框选姓名或邮箱，冲突时尝试 Alt + Shift + W。移除微信固定区域识别，密文请手动粘贴。"
+  "sha256": "dbd22413bdd158ff107581100e735e1d84cc0f578092f12d52ba5649bfbf49ab",
+  "setup_sha256": "9e70a2dd7bba21d059778a3997003778e3c5d4817d9b6bc73aa7d5c3b53f66b4",
+  "notes": "新增英文界面。在设置与更新 → Language 切换语言。Choose English in Settings → Language."
 }
