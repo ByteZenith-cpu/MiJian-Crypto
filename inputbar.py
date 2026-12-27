@@ -175,17 +175,21 @@ class InputBar:
         name=match(title,self.app.st.book)
         if name:self.select(name,True)
         elif not title:self.fallback('未识别，请手选联系人')
-        else:self.no_match('未匹配，请手选联系人')
+        else:self.fallback('未匹配，请手选联系人',mismatch=True)
 
-    def fallback(self,reason):
+    def fallback(self,reason,mismatch=False):
         name=self.app.st.last_recipient()
         if not name:return self.no_match(reason)
         self.select(name,False)
         suffix='' if self.app.st.book[name]['verified'] else ' · 安全码未核对'
-        self.hint.config(text='上次联系人'+suffix,fg='#96521B')
+        if mismatch:self.hint.config(text='上次联系人 · 微信姓名不符，请确认',fg=RED)
+        else:self.hint.config(text='上次联系人'+suffix,fg='#96521B')
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
 
     def no_match(self,reason):
+        self.name=self.token=None
+        self.automatic=False
+        self.action.config(state='disabled')
         self.pick.config(text='选联系人 ▾')
         self.hint.config(text=reason,fg=RED)
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
@@ -196,8 +200,11 @@ class InputBar:
         self.name,self.token=name,dest['card']
         self.automatic=bool(recognized and self.h and dest['verified'])
         self.pick.config(text=name+' ▾')
-        status='已核对' if self.automatic else ('手选 · 已核对' if dest['verified'] else '安全码未核对')
-        self.hint.config(text=status,fg=GRAY if dest['verified'] else RED)
+        status='已核对' if self.automatic else ('手选 · 已核对' if dest['verified'] else '未核对 · 可加密')
+        self.hint.config(text=status,fg=GRAY if dest['verified'] else '#96521B')
+        if not recognized:
+            try:self.app.st.remember(self.token)
+            except OSError:self.hint.config(text='本次可用，未能记住联系人',fg=RED)
         self.action.config(text=('加密填入' if self.automatic else '加密复制')+self.key_hint)
         self.validate()
         if self.win.winfo_viewable():

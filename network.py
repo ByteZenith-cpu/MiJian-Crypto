@@ -28,7 +28,7 @@ def local_path(path):
 def worker(pipe,base):
     import upgrade
     try:
-        item=upgrade.check(base)
+        item=upgrade.check(base,progress=lambda status:pipe.send_bytes(b'progress:'+status.encode('utf8')))
         if item is None:pipe.send_bytes(b'current')
         else:
             pipe.send_bytes(b'update')
@@ -39,9 +39,12 @@ def worker(pipe,base):
         except OSError:pass
     finally:pipe.close()
 
-def receive(pipe):
+def receive(pipe,progress=None):
     import upgrade
     status=pipe.recv_bytes(2048)
+    while status.startswith(b'progress:'):
+        if progress:progress(status[9:].decode('utf8'))
+        status=pipe.recv_bytes(2048)
     if status==b'current':return '已是最新版本  '+upgrade.VERSION,None
     if status.startswith(b'error:'):return status[6:].decode('utf8',errors='replace'),None
     if status!=b'update':raise ValueError('无效的更新响应')
@@ -49,7 +52,7 @@ def receive(pipe):
     data=upgrade.verify(m,s,p)
     if upgrade.version(data['version'])<=upgrade.version(upgrade.VERSION):
         raise ValueError('版本错误')
-    return '新版 '+data['version']+'  ·  '+data['notes'],(data,m,s,p)
+    return '新版 '+data['version']+' 已下载，签名校验通过。',(data,m,s,p)
 
 class UpdateTask:
     def __init__(self,events):
@@ -70,8 +73,10 @@ class UpdateTask:
             raise
         finally:tx.close()
         self.process=job
+        def progress(status):
+            if generation==self.generation:self.events.put(('progress',(generation,status)))
         def listen():
-            try:result=receive(rx)
+            try:result=receive(rx,progress)
             except Exception:result=('更新检查已中断，请稍后重试',None)
             finally:rx.close()
             if generation==self.generation:self.events.put(('checked',(generation,result)))
@@ -82,6 +87,6 @@ class UpdateTask:
         job=self.process
         if job is not None:
             if job.is_alive():job.terminate()
-            job.join()
-            job.close()
+            job.join(timeout=1)
+            if not job.is_alive():job.close()
             self.process=None

@@ -60,6 +60,9 @@ class App:
         self.writer=None;self.popup=None;self.busy=False;self.item=None;self.status='等待检查';self.page=''
         self.updater=network.UpdateTask(self.events)
         self.start_check=None
+        self.manual_update=False
+        self.update_deadline=0
+        self.status_label=None
         network.blocked=bool(state.data.get('offline',False))
         self.offline=tk.BooleanVar(r,value=network.blocked)
         if network.blocked:self.status=network.OFFLINE
@@ -87,12 +90,16 @@ class App:
         self.global_bar=tk.BooleanVar(r,value=state.data.get('global_bar',False))
         self.home()
         if test:return
-        if (self.st.book or '--startup' in sys.argv[1:]) and not self.bindings.missing():r.withdraw()
+        if '--updated' in sys.argv[1:]:
+            self.status='已更新到 '+VERSION+'，密笺已自动重启。'
+            self.settings()
+        elif (self.st.book or '--startup' in sys.argv[1:]) and not self.bindings.missing():r.withdraw()
         self.toolbar=Toolbar(self)
         self.tray=Tray(self.events,HERE/'logo.ico')
         start(lambda:tray_thread(self.events,self.tray))
         r.after(30,self.tick)
-        if not network.blocked and self.st.data.get('updates'):self.start_check=r.after(4200,self.auto_check)
+        if '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
+            self.start_check=r.after(4200,self.auto_check)
     def minimize(self):
         if self.tray and self.tray.visible:self.r.withdraw()
         else:self.r.iconify()
@@ -122,10 +129,17 @@ class App:
                     self.editor.accept(self.shortcuts[v])
                     continue
                 kind='hot'
-            if kind=='quit':self.close();return
-            if kind=='open':
-                if self.memo:self.memo.win.lift()
-                else:focus(self.r)
+            if kind=='quit':
+                if (self.writer or self.memo or self.r.grab_current()) and not mb.askyesno(
+                    '退出密笺？','退出将关闭当前窗口并丢弃未保存的内容。是否退出？',default='no',parent=self.r):continue
+                self.close();return
+            if kind in ('open','settings'):
+                if self.r.grab_current():self.r.grab_current().winfo_toplevel().lift()
+                elif self.memo:self.memo.win.lift()
+                elif self.writer:self.writer.lift()
+                else:
+                    if kind=='settings':self.settings()
+                    focus(self.r)
             if kind=='identified':v[0].identified(v[1])
             if kind=='hot' and not self.calibrating and not self.r.grab_current():
                 if self.writer and v!='B':continue
@@ -133,15 +147,31 @@ class App:
                 if v=='B':self.quick()
                 if v=='C':self.decrypt()
                 if v=='M':self.toggle_global_bar()
+            if kind=='progress':
+                generation,status=v
+                if network.blocked or generation!=self.updater.generation:continue
+                self.update_deadline=time.monotonic()+45
+                self.status=status
+                if self.status_label and self.status_label.winfo_exists():self.status_label.config(text=status)
             if kind=='checked':
                 generation,result=v
                 if network.blocked or generation!=self.updater.generation:continue
                 self.updater.stop()
                 self.busy=False;self.status,self.item=result
+                manual,self.manual_update=self.manual_update,False
+                ready=not (self.r.grab_current() or self.writer or self.memo or self.calibrating
+                           or (self.result and self.result.winfo_exists()) or (self.popup and self.popup.winfo_exists()))
+                if self.item and not ready:self.status='新版已就绪。请先处理草稿或收发窗口，再点「安装并重启」。'
                 if self.page=='设置与更新':self.settings()
+                if self.item and manual and ready:
+                    if self.install():return
+                    continue
                 if self.item and not self.r.winfo_viewable() and self.tray and self.tray.visible:
                     self.tray.updated(self.item[0]['version'])
-                if self.item and self.r.winfo_viewable() and not self.r.grab_current() and not self.writer and mb.askyesno('发现新版','密笺 '+self.item[0]['version']+'\n'+self.item[0]['notes']+'\n\n更新包已验签。立即重启安装？',parent=self.r):self.install()
+                if self.item and ready and self.r.winfo_viewable() and mb.askyesno('发现新版','密笺 '+self.item[0]['version']+'\n'+self.item[0]['notes']+'\n\n更新包已验签。立即重启安装？',parent=self.r):
+                    if self.install():return
+        if self.busy and time.monotonic()>=self.update_deadline:
+            self.cancel_update('更新超时，请检查网络后重试。')
         count=u.GetClipboardSequenceNumber()
         if count!=self.last:
             self.last=count
@@ -237,7 +267,7 @@ class App:
             verified=name and self.st.book[name]['verified']
             verify.config(text='取消核对' if verified else '核对安全码')
             hint.config(text=('已与对方核对这张名片。更换公钥后需重新核对。' if verified else
-                        '请与对方通话，对照其「我的名片」安全码。聊天次数不会改变核对状态。') if name else '')
+                        '核对可选，未核对也能加密。建议通话比对对方「我的名片」安全码。') if name else '')
             for b in bar.winfo_children():b.config(state='normal' if name else 'disabled')
         def who():return contacts.current()
         def change(remove=False):
@@ -519,27 +549,51 @@ class App:
             return
         toggle('启动时检查更新','updates')
         p=self.panel();text(p,'在线更新',18,True).pack(fill='x')
-        text(p,self.status,14,False,BLUE,wraplength=470).pack(fill='x',pady=6)
-        text(p,'从 GitHub 下载并校验签名，更新会保留身份和通讯录。',14,False,GRAY).pack(fill='x')
-        b=button(p,'安装并重启' if self.item else '检查更新',self.install if self.item else lambda:self.check(True),True)
-        b.pack(anchor='w',pady=(15,0))
-        if self.busy:b.config(state='disabled')
+        self.status_label=text(p,self.status,14,False,BLUE,wraplength=470)
+        self.status_label.pack(fill='x',pady=6)
+        help_text='有新版时，验签后自动安装并重启，保留身份和通讯录。'
+        if self.busy and not self.manual_update:help_text='正在后台检查。发现新版后会通知你确认安装。'
+        text(p,help_text,14,False,GRAY).pack(fill='x')
+        row=frame(p);row.pack(fill='x',pady=(10,0))
+        if self.busy:
+            if not self.manual_update:
+                button(row,'有新版时自动安装并重启',self.enable_install,True).pack(side='left',padx=(0,8))
+            button(row,'取消更新',self.cancel_update).pack(side='left')
+        elif self.item:button(row,'安装并重启',self.install,True).pack(side='left')
+        else:button(row,'检查并更新',lambda:self.check(True),True).pack(side='left')
+    def enable_install(self):
+        if self.busy and not network.blocked:
+            self.manual_update=True
+            self.settings()
+    def cancel_update(self,status='已取消更新，可重新检查。'):
+        self.updater.stop()
+        self.busy=self.manual_update=False
+        self.status=status
+        if self.page=='设置与更新':self.settings()
     def check(self,force=False):
         if self.busy or network.blocked or self.offline.get():return
         if self.start_check:
             self.r.after_cancel(self.start_check)
             self.start_check=None
-        self.busy=True;self.status='正在检查并验证版本…'
+        self.manual_update=force
+        self.item=None
+        self.busy=True;self.status='正在连接 GitHub，检查版本…'
+        self.update_deadline=time.monotonic()+45
         try:self.updater.start(VERSION)
         except Exception:
             self.busy=False
             self.status='无法启动更新检查，请稍后重试'
         if self.page=='设置与更新':self.settings()
     def install(self):
-        if self.memo or network.blocked or self.offline.get() or not self.item:return
-        if self.writer and self.writer.winfo_exists():
-            mb.showinfo('请先完成写信','更新会重启密笺，请先处理草稿。');return
-        try:upgrade.install(self.item);self.close()
+        if network.blocked or self.offline.get() or not self.item:return
+        if self.memo or self.writer or self.r.grab_current() or self.calibrating:
+            mb.showinfo('请先完成写信','更新会重启密笺，请先处理草稿并关闭对话框。');return
+        if self.result and self.result.winfo_exists():
+            mb.showinfo('请先保存密文','请先保存密文，关闭密文窗口后再更新。');return
+        try:
+            upgrade.install(self.item)
+            self.close()
+            return True
         except Exception as e:mb.showwarning('更新失败',str(e))
 def main():
     u.SetProcessDPIAware()

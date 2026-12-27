@@ -1,4 +1,4 @@
-"""Windows notification area icon. One hidden window on the hotkey thread."""
+"""Windows notification area icon and native menu on their own message thread."""
 import ctypes as c
 from ctypes import wintypes as w
 class IconData(c.Structure):
@@ -10,6 +10,10 @@ class IconData(c.Structure):
 u=c.windll.user32
 notify=c.windll.shell32.Shell_NotifyIconW
 u.CreateWindowExW.restype=w.HWND
+u.CreatePopupMenu.restype=w.HMENU
+u.AppendMenuW.argtypes=[w.HMENU,w.UINT,c.c_size_t,w.LPCWSTR]
+u.TrackPopupMenu.argtypes=[w.HMENU,w.UINT,c.c_int,c.c_int,c.c_int,w.HWND,c.c_void_p]
+u.DestroyMenu.argtypes=[w.HMENU]
 u.LoadImageW.restype=w.HICON
 u.SetWindowLongPtrW.restype=c.c_void_p
 u.CallWindowProcW.restype=c.c_ssize_t
@@ -27,15 +31,37 @@ class Tray:
         self.data.hIcon=u.LoadImageW(None,str(self.icon),1,32,32,0x10)
         if not self.data.hIcon:return
         self.data.uID=1;self.data.uFlags=7;self.data.uCallbackMessage=0x8002
-        self.data.szTip='密笺 for Win · 单击打开'
+        self.data.szTip='密笺 for Win · 单击打开，右键查看菜单'
         self.restart=u.RegisterWindowMessageW('TaskbarCreated')
         callback=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
         self.proc=callback(self.handler)
         self.old=u.SetWindowLongPtrW(w.HWND(hwnd),-4,self.proc)
         if self.old:self.visible=bool(notify(0,c.byref(self.data)))
+    def menu(self,hwnd):
+        menu=u.CreatePopupMenu()
+        if not menu:return
+        owner=w.HWND(hwnd)
+        try:
+            u.AppendMenuW(menu,0,1,'打开密笺')
+            u.AppendMenuW(menu,0,2,'设置与更新')
+            u.AppendMenuW(menu,0x800,0,None)
+            u.AppendMenuW(menu,0,3,'退出密笺')
+            pt=w.POINT()
+            u.GetCursorPos(c.byref(pt))
+            u.SetForegroundWindow(owner)
+            # TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON
+            choice=u.TrackPopupMenu(menu,0x182,pt.x,pt.y,0,owner,None)
+            u.PostMessageW(owner,0,0,0)
+            action={1:'open',2:'settings',3:'quit'}.get(choice)
+            if action:self.events.put((action,None))
+        finally:u.DestroyMenu(menu)
     def handler(self,hwnd,msg,wp,lp):
-        if msg==0x8002 and lp in (0x202,0x205):
+        if msg==0x8002 and lp==0x205:
+            self.menu(hwnd);return 0
+        if msg==0x8002 and lp==0x202:
             self.events.put(('open',None));return 0
+        if msg==0x8002 and lp==0x405:
+            self.events.put(('settings',None));return 0
         if msg==self.restart:
             self.visible=bool(notify(0,c.byref(self.data)));return 0
         return u.CallWindowProcW(self.old,hwnd,msg,wp,lp)

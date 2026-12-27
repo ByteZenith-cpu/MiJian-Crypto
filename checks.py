@@ -176,13 +176,17 @@ def note_tests(app,ok):
 def result_tests(app,ok):
     import inputbar
     target=app.st.last_recipient()
-    assert target is None  # prior contact replaced
+    assert target=='张小明'  # manually selected in the previous test
     saved=app.copy,app.clipboard_matches
     clipboard=[]
     def locked(token):raise tk.TclError('simulated clipboard lock')
     app.copy=locked
     try:
         bar=inputbar.InputBar(app,name='好友 A')
+        bar.cancel()
+        assert core.State(app.st.path.parent).last_recipient()=='好友 A'
+        bar=inputbar.InputBar(app)
+        assert bar.name=='好友 A' and not bar.automatic and not app.st.book[bar.name]['verified']
         bar.draft.insert('1.0','剪贴板失败后再复制')
         bar.send()
         box=bar.output
@@ -203,7 +207,7 @@ def result_tests(app,ok):
         bar.name=bar.token=None
         bar.reading=True
         bar.identified('其他未保存的姓名')
-        assert bar.name is None and not bar.automatic
+        assert bar.name=='好友 A' and not bar.automatic and '不符' in bar.hint['text']
         bar.reading=True
         bar.identified('张小明')
         assert bar.name=='张小明'
@@ -340,6 +344,48 @@ def startup_tests(ok):
     finally:startup.winreg,startup.sys=real
     ok('sign-in enable and disable with mock registry, quoted path')
 
+def update_tests(app,ok):
+    from unittest.mock import patch
+    import network,queue,tray,io
+    events=queue.Queue()
+    icon=tray.Tray(events,None)
+    with patch.object(tray.u,'SetForegroundWindow'),patch.object(tray.u,'PostMessageW'), \
+         patch.object(tray.u,'TrackPopupMenu',side_effect=[2,3,0]):
+        for message in (0x202,0x205,0x205,0x205):icon.handler(0,0x8002,1,message)
+    assert [events.get_nowait()[0] for _ in range(3)]==['open','settings','quit'] and events.empty()
+    class Response(io.BytesIO):
+        def geturl(self):return 'https://github.com/'
+    progress=[]
+    with patch.object(upgrade,'require_online'), \
+         patch('urllib.request.urlopen',side_effect=[TimeoutError(),Response(b'a'*200000)]):
+        assert len(upgrade.download('MiJian.exe',200000,progress.append,'1.5.0'))==200000
+    assert 'Releases' in progress[0] and '100%' in progress[-1]
+    with patch.object(app.updater,'start'),patch.object(app,'install',return_value=True) as install:
+        app.check(True)
+        gen=app.updater.generation
+        app.events.put(('progress',(gen,'下载 20%')))
+        app.tick()
+        assert app.status=='下载 20%' and app.busy
+        app.update_deadline=0
+        app.tick()
+        assert not app.busy and '超时' in app.status
+        result=('新版就绪',({'version':'1.5.0'},))
+        app.events.put(('checked',(gen,result)))
+        app.tick()
+        assert not app.item and not install.called
+        app.check(False)
+        assert not app.manual_update
+        app.enable_install()
+        assert app.manual_update
+        app.cancel_update()
+        assert not app.busy and '取消' in app.status
+        app.check(True)
+        app.events.put(('checked',(app.updater.generation,result)))
+        app.tick()
+        install.assert_called_once()
+        app.item=None
+    ok('tray open/settings/exit, alternate source, progress, timeout, cancel, stale update, automatic install')
+
 def offline_tests(app,ok):
     import network,sys,queue
     original=network.worker
@@ -444,6 +490,7 @@ def run():
                 note_tests(app,ok)
                 shortcut_tests(app,ok)
                 startup_tests(ok)
+                update_tests(app,ok)
                 offline_tests(app,ok)
                 r.destroy()
                 ok('Tk windows, QR, tray imports')

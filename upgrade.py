@@ -15,20 +15,38 @@ def require_online():
     if path.exists():
         account=json.loads(protect(path.read_bytes(),True))
         need(not account.get('offline',False),network.OFFLINE)
-def download(name,limit):
+RELEASE='https://github.com/'+REPO+'/releases/'
+def download(name,limit,progress=None,release=None):
     require_online()
     import urllib.request as request
     import urllib.error as error
-    for prefix in [BASE,'https://github.com/'+REPO+'/raw/refs/heads/windows-beta/']:
+    from http.client import HTTPException
+    mirror=RELEASE+('download/v'+release if release else 'latest/download')+'/'+name
+    raw=BASE+name
+    if not release:raw+='?check='+str(int(time.time()))
+    for index,url in enumerate((raw,mirror)):
+        require_online()
+        if index and progress:progress('连接较慢，正在切换到 GitHub Releases…')
         try:
-            req=request.Request(prefix+name,headers={'User-Agent':'MiJian-Windows/'+VERSION,'Cache-Control':'no-cache'})
-            with request.urlopen(req,timeout=35) as response:
+            req=request.Request(url,headers={'User-Agent':'MiJian-Windows/'+VERSION,'Cache-Control':'no-cache'})
+            with request.urlopen(req,timeout=18) as response:
                 need(response.geturl().startswith('https://'),'不安全的更新地址')
-                data=response.read(limit+1)
-                need(0<len(data)<=limit,'更新文件大小异常')
-                return data
-        except (error.URLError,OSError):pass
-    raise ValueError('无法连接 GitHub，请检查网络后重试')
+                data=bytearray()
+                last=-1
+                while len(data)<=limit:
+                    block=response.read1(min(128*1024,limit+1-len(data)))
+                    if not block:break
+                    data.extend(block)
+                    if release and progress:
+                        percent=min(100,len(data)*100//limit)
+                        if percent!=last:
+                            progress('正在下载 '+release+'  ·  '+str(percent)+'%')
+                            last=percent
+                if not data or (release and len(data)<limit):raise OSError('文件不完整')
+                need(len(data)<=limit,'更新文件大小异常')
+                return bytes(data)
+        except (error.URLError,OSError,HTTPException):pass
+    raise ValueError('无法下载 '+name+'，请检查 GitHub 连接后重试')
 def version(v):
     need(re.fullmatch(r'\d{1,5}\.\d{1,5}\.\d{1,5}',v),'版本错误')
     return tuple(map(int,v.split('.')))
@@ -42,14 +60,17 @@ def verify(manifest,sig,payload=None):
             need(len(payload)==obj['size'] and hashlib.sha256(payload).hexdigest()==obj['sha256'])
         return obj
     except Exception as e:raise ValueError('更新签名或完整性校验失败，已拒绝安装') from e
-def check(base=VERSION,force=False):
+def check(base=VERSION,force=False,progress=None):
     require_online()
-    manifest=download('version.json',8192)
-    sig=download('version.sig',256)
+    manifest=download('version.json',8192,progress)
+    if progress:progress('正在获取并验证版本签名…')
+    sig=download('version.sig',256,progress)
     obj=verify(manifest,sig)
     if version(obj['version'])<=version(base):return None
     need(0<obj['size']<=104857600,'更新包大小异常')
-    payload=download('MiJian.exe',obj['size'])
+    if progress:progress('发现新版 '+obj['version']+'，正在连接下载…')
+    payload=download('MiJian.exe',obj['size'],progress,obj['version'])
+    if progress:progress('下载完成，正在校验安装包…')
     verify(manifest,sig,payload)
     return obj,manifest,sig,payload
 def install(item):
@@ -57,6 +78,7 @@ def install(item):
     need(getattr(sys,'frozen',False),'源码运行时不能自动替换，请使用打包版')
     obj,m,s,p=item;verify(m,s,p)
     target=Path(sys.executable)
+    need(target.name=='MiJian.exe','请使用安装版或将免安装程序恢复为 MiJian.exe 后再更新')
     need(os.access(target.parent,os.W_OK),'请将程序移到可写目录')
     tmp=Path(tempfile.mkdtemp(prefix='upgrade-',dir=ROOT))
     update=tmp/'MiJian.exe';update.write_bytes(p)
@@ -78,4 +100,4 @@ def replace(dest):
         try:os.replace(stage,target);break
         except PermissionError:time.sleep(.25)
     else:raise OSError('程序未退出，请手动下载新版')
-    sp.Popen([str(target)],env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT='1'))
+    sp.Popen([str(target),'--updated'],env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT='1'))
