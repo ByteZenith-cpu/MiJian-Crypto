@@ -168,4 +168,16 @@ Windows 10 / 11 x64　·　1.4.3 公开测试版　·　MIT 开源
 
 密笺自有代码采用 [MIT 许可证](LICENSE)。欢迎[提交问题或建议](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues)，请用虚构消息复现问题，勿上传真实聊天内容、账户文件或私钥。
 
+### 给我发加密邮件
+
+欢迎向 [github@mijian.fun](mailto:github@mijian.fun) 发送加密邮件。在密笺的「通讯录 → 添加联系人」里保存下面的公钥。选中这位联系人，点「写信」，加密后将完整密文粘贴到邮件正文。
+
+**我的公钥（X25519）**
+
+```text
+BWoo2BGL3o6XlyBXjKn/+RPjkQiU6Y5Tcfr/Gpd7H30=
+```
+
+**请随信附上你自己的公钥，否则我只能用明文回复。** 打开「我的名片」，点击「复制我的公钥」，在密文下方另起一行粘贴。请勿发送私钥或密钥迁移码。
+
 [发布新版与验签](PUBLISH.md) · [GPL 和第三方许可说明](LICENSES.md) · [随包声明](NOTICE.txt)
