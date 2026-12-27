@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.4.1",
-  "size": 24474468,
+  "version": "1.4.2",
+  "size": 24470461,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "4bca56e48e6cdaebd2a30c3c677c3bb4e61537ac4821ad211b0327471f31ba40",
-  "setup_sha256": "037342a26344a99a6238844332570732db01504fb38096f1632e3d4a282909ab",
-  "notes": "写信时记住上次选择，未核对也能加密。检查并更新支持下载进度、取消和自动重启。托盘右键新增退出密笺。"
+  "sha256": "a910d015acff32829299b9be8e8f73f0dda66d1beea9cfee34941f29b396ea90",
+  "setup_sha256": "a87b9bcc4035a65e53d174ab8eb5091e6fea74867fd86ae73cb9ee9b557b78f8",
+  "notes": "写信改为 Ctrl + Alt + V。按 Alt + W 框选姓名或邮箱，冲突时尝试 Alt + Shift + W。移除微信固定区域识别，密文请手动粘贴。"
 }
