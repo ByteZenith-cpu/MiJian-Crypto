@@ -14,6 +14,8 @@ Windows 10 / 11 x64　·　1.4.3 公开测试版　·　MIT 开源
 
 [官网 mijian.fun](https://mijian.fun/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases)
 
+第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues/1) · 1 分 38 秒 · 中英字幕
+
 </div>
 
 ## 微信里怎么发加密消息？
