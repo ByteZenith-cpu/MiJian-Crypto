@@ -1,4 +1,5 @@
 """MiJian 1 wire compatibility and Windows user-bound state."""
+from i18n import tr
 import base64, ctypes as C, hashlib, json, os, re, secrets, unicodedata
 from pathlib import Path
 from Crypto.Protocol import HPKE,DH
@@ -12,12 +13,12 @@ def protect(data,unlock=False):
     src=Blob(C.sizeof(data)-1,C.addressof(data)); dst=Blob()
     api=C.windll.crypt32.CryptUnprotectData if unlock else C.windll.crypt32.CryptProtectData
     if not api(C.byref(src),None,None,None,None,1,C.byref(dst)):
-        raise OSError('无法使用本机 Windows 用户身份保护数据')
+        raise OSError(tr('无法使用本机 Windows 用户身份保护数据'))
     try:return C.string_at(dst.buf,dst.size)
     finally:C.windll.kernel32.LocalFree(C.c_void_p(dst.buf))
 
-def need(test,msg='内容无效或密钥不匹配'):
-    if not test:raise ValueError(msg)
+def need(test,msg=None):
+    if not test:raise ValueError(msg if msg is not None else tr('内容无效或密钥不匹配'))
 def encode(b):return base64.b64encode(b).decode('ascii')
 def decode(s):
     b=base64.b64decode(s,validate=True)
@@ -32,11 +33,11 @@ def public(s):
     s=s.strip()
     if s.startswith('MJC1.') and len(s)==53:
         b=decode(s[5:])
-        need(b[32:]==digest(b[:32])[:4],'名片校验不通过')
+        need(b[32:]==digest(b[:32])[:4],tr('名片校验不通过'))
         b=b[:32]
     elif re.fullmatch('[0-9a-fA-F]{64}',s):b=bytes.fromhex(s)
     else:b=decode(s)
-    need(len(b)==32,'需要完整名片或 32 字节 X25519 公钥')
+    need(len(b)==32,tr('需要完整名片或 32 字节 X25519 公钥'))
     return DH.import_x25519_public_key(b)
 def code(s):return digest(raw(public(s)))[:16].hex(' ',2).upper()
 def cipher(peer,other,prefix,enc=None):
@@ -44,13 +45,13 @@ def cipher(peer,other,prefix,enc=None):
         info=prefix.encode(),aead_id=HPKE.AEAD.CHACHA20_POLY1305)
 def seal(body,to,me):
     data=body.encode()
-    need(body.strip() and len(data)<=1200,'请输入 1 至 1200 字节的消息')
+    need(body.strip() and len(data)<=1200,tr('请输入 1 至 1200 字节的消息'))
     ctx=cipher(public(to),me,'MJA1.')
     return 'MJA1.'+encode(raw(me)+ctx.enc+ctx.seal(data))
 def read(token,me):
     token=token.strip()
     prefix=token[:5]
-    need(len(token)<=2048 and prefix in ('MJK1.','MJA1.'),'请先复制整条 MJA1. 或 MJK1. 密文')
+    need(len(token)<=2048 and prefix in ('MJK1.','MJA1.'),tr('请先复制整条 MJA1. 或 MJK1. 密文'))
     packet=decode(token[5:]); sender=None
     if prefix=='MJA1.':
         sender=DH.import_x25519_public_key(packet[:32]); packet=packet[32:]
@@ -61,12 +62,12 @@ def norm(s):
     s=unicodedata.normalize('NFC',s).strip()
     return re.sub(r'(?<=[\u3400-\u9fff]) +(?=[\u3400-\u9fff])','',s)
 def contact_email(value):
-    need(isinstance(value,str),'请填写有效邮箱')
+    need(isinstance(value,str),tr('请填写有效邮箱'))
     value=value.strip()
     if value:
         need(len(value)<=254 and re.fullmatch(r'[^@\s<>]+@[^@\s<>.]+(?:\.[^@\s<>.]+)+',value)
              and not any(unicodedata.category(ch).startswith('C') for ch in value),
-             '请填写有效邮箱，例如 lin@example.com，或留空')
+             tr('请填写有效邮箱，例如 lin@example.com，或留空'))
     return value
 def match(s,book):
     s=norm(s)
@@ -109,11 +110,11 @@ class State:
     def rotate(self,*,keep_old):
         """Commit the protected account before making a new identity active."""
         previous=self.data.get('previous',[])+[self.data['key']] if keep_old else []
-        need(len(previous)<=8,'最多保留 8 把旧密钥，请先处理旧密钥')
+        need(len(previous)<=8,tr('最多保留 8 把旧密钥，请先处理旧密钥'))
         key=secrets.token_bytes(32)
         identity=DH.import_x25519_private_key(key)
         new_card=card(identity)
-        need(new_card!=card(self.me),'生成失败，请重试')
+        need(new_card!=card(self.me),tr('生成失败，请重试'))
         account=dict(self.data,key=encode(key),previous=previous)
         self._write(account)
         self.data,self.me=account,identity
@@ -123,11 +124,11 @@ class State:
         self._write(account)
         self.data=account
     def replacement(self,name,s):
-        need(name in self.book,'请重新选择联系人')
+        need(name in self.book,tr('请重新选择联系人'))
         token=card(public(s))
-        need(token!=card(self.me),'请使用对方的名片')
-        need(token!=self.book[name]['card'],'这张名片没有变化')
-        need(all(f['card']!=token for f in self.book.values()),'这张名片已由其他联系人使用')
+        need(token!=card(self.me),tr('请使用对方的名片'))
+        need(token!=self.book[name]['card'],tr('这张名片没有变化'))
+        need(all(f['card']!=token for f in self.book.values()),tr('这张名片已由其他联系人使用'))
         return token
     def replace_card(self,name,s):
         token=self.replacement(name,s)
@@ -139,8 +140,8 @@ class State:
         self.data,self.book=account,book
     def edit_contact(self,old,name,email):
         name=norm(name)
-        need(old in self.book and (old==name or name not in self.book),'请填写唯一的姓名或备注')
-        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),'请填写清晰、唯一的姓名或备注')
+        need(old in self.book and (old==name or name not in self.book),tr('请填写唯一的姓名或备注'))
+        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),tr('请填写清晰、唯一的姓名或备注'))
         book=dict(self.book)
         book[name]=dict(book.pop(old),email=contact_email(email))
         account=dict(self.data,book=book)
@@ -148,10 +149,10 @@ class State:
         self.data,self.book=account,book
     def add(self,name,s,email=''):
         name=norm(name)
-        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),'请填写清晰、唯一的姓名或备注')
+        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),tr('请填写清晰、唯一的姓名或备注'))
         c=card(public(s))
-        need(c!=card(self.me),'这是你自己的名片。试用请点「单机体验」')
-        need(name not in self.book and all(f['card']!=c for f in self.book.values()),'已有同名联系人或相同公钥，请先检查通讯录')
+        need(c!=card(self.me),tr('这是你自己的名片。试用请点「单机体验」'))
+        need(name not in self.book and all(f['card']!=c for f in self.book.values()),tr('已有同名联系人或相同公钥，请先检查通讯录'))
         book=dict(self.book)
         book[name]=dict(card=c,verified=False,email=contact_email(email))
         account=dict(self.data,book=book)
@@ -164,12 +165,12 @@ class State:
                 try:
                     body,sender=read(s,DH.import_x25519_private_key(decode(old)))
                 except ValueError:continue
-                return '旧密钥 · 请让对方更新名片  /  '+self.author(sender),body
+                return tr('旧密钥 · 请让对方更新名片  /  ')+self.author(sender),body
             raise
         return self.author(sender),body
     def author(self,sender):
-        if not sender:return '键盘消息 · 无法核验发件人'
-        if sender==card(self.me):return '本机试读'
+        if not sender:return tr('键盘消息 · 无法核验发件人')
+        if sender==card(self.me):return tr('本机试读')
         for name,f in self.book.items():
-            if f['card']==sender:return name+(' · 已核对' if f['verified'] else ' · 安全码未核对')
-        return '陌生名片 · 身份未核对'
+            if f['card']==sender:return name+(tr(' · 已核对') if f['verified'] else tr(' · 安全码未核对'))
+        return tr('陌生名片 · 身份未核对')

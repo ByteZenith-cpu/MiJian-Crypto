@@ -1,4 +1,5 @@
 """Show a selectable copy of each sealed message, even when clipboard access fails."""
+from i18n import tr
 import tkinter as tk
 import desktop as d
 
@@ -26,18 +27,18 @@ class CipherBox(tk.Frame):
         t.bind('<Control-a>',self.select_all)
         row=tk.Frame(self,bg='white')
         row.pack(fill='x',pady=(6,0))
-        for title,fn,primary in [('再次复制',self.copy,True),('全选',self.select_all,False)]:
+        for title,fn,primary in [(tr('再次复制'),self.copy,True),(tr('全选'),self.select_all,False)]:
             tk.Button(row,text=title,command=fn,bg=BLUE if primary else '#E9ECFF',
                       fg='white' if primary else BLUE,cursor='hand2',font=(FONT,-13,'bold'),
                       padx=11,pady=3,bd=0,relief='flat').pack(side='right',padx=(6,0))
-        self.status=tk.Label(row,text='正在复制…',font=(FONT,-13),fg=BLUE,bg='white',
+        self.status=tk.Label(row,text=tr('正在复制…'),font=(FONT,-13),fg=BLUE,bg='white',
                              justify='left',wraplength=275,anchor='w')
         self.status.pack(side='left')
 
     def select_all(self,event=None):
         self.text.focus_force()
         self.text.tag_add('sel','1.0','end-1c')
-        self.status.config(text='已全选，按 Ctrl + C 复制',fg=BLUE)
+        self.status.config(text=tr('已全选，按 Ctrl + C 复制'),fg=BLUE)
         return 'break'
 
     def copy(self):
@@ -46,6 +47,6 @@ class CipherBox(tk.Frame):
             copied=self.app.clipboard_matches(self.token)
         except Exception:
             copied=False
-        self.status.config(text='已复制密文' if copied else '未确认复制成功，请重试或全选复制',
+        self.status.config(text=tr('已复制密文') if copied else tr('未确认复制成功，请重试或全选复制'),
                            fg=BLUE if copied else '#AC3446')
         return copied

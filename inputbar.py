@@ -1,4 +1,5 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
+from i18n import tr
 import tkinter as tk
 from PIL import ImageTk,Image
 import desktop as d
@@ -26,7 +27,7 @@ def surface(app,anchor):
     head.pack(fill='x',padx=12,pady=(8,5))
     w.logo=ImageTk.PhotoImage(app.img.resize((22,22),Image.Resampling.LANCZOS))
     tk.Label(head,image=w.logo,bg=WHITE,bd=0).pack(side='left')
-    label(head,'密笺',14,BLUE,True).pack(side='left',padx=(6,11))
+    label(head,tr('密笺'),14,BLUE,True).pack(side='left',padx=(6,11))
     w.anchor=anchor
     return w,head
 
@@ -43,7 +44,7 @@ def notice(app,message,anchor):
     w.withdraw()
     w.overrideredirect(True)
     w.attributes('-topmost',True)
-    tk.Label(w,text='密笺    '+message,bg=INK,fg=WHITE,font=(FONT,-14),padx=14,pady=9).pack()
+    tk.Label(w,text=tr('密笺    ')+message,bg=INK,fg=WHITE,font=(FONT,-14),padx=14,pady=9).pack()
     d.position_bar(w,anchor)
     hwnd=d.w.HWND(d.u.GetAncestor(w.winfo_id(),2))
     d.u.SetWindowLongW(hwnd,-20,d.u.GetWindowLongW(hwnd,-20)|0x08000000)
@@ -53,7 +54,7 @@ def notice(app,message,anchor):
 
 def read_bar(app,author,body,h):
     w,head=surface(app,d.input_anchor(h))
-    label(head,'15 秒  ·  Esc',12).pack(side='right')
+    label(head,tr('15 秒  ·  Esc'),12).pack(side='right')
     label(head,author,14,INK,True,wraplength=280,justify='left').pack(side='left')
     t=tk.Text(w,font=(FONT,-17),width=42,height=2,wrap='char',relief='flat',
               padx=12,pady=6,bg='#F4F6FF',fg=INK,exportselection=False)
@@ -67,7 +68,7 @@ def read_bar(app,author,body,h):
     def fit():
         rows=t.count('1.0','end','displaylines')[0]
         t.config(height=min(7,max(1,rows)))
-        if rows>7:label(head,'滚动查看',12,BLUE).pack(side='right',padx=5)
+        if rows>7:label(head,tr('滚动查看'),12,BLUE).pack(side='right',padx=5)
         d.position_bar(w,w.anchor)
     w.after(50,fit)
     return w
@@ -89,14 +90,14 @@ class InputBar:
         close=label(head,'×',19,GRAY,cursor='hand2')
         close.pack(side='right',padx=(10,0))
         close.bind('<Button-1>',self.cancel)
-        self.pick=tk.Menubutton(head,text='选联系人 ▾',bg=WHITE,fg=INK,activebackground='#EDF0FF',
+        self.pick=tk.Menubutton(head,text=tr('选联系人 ▾'),bg=WHITE,fg=INK,activebackground='#EDF0FF',
                                 font=(FONT,-14,'bold'),relief='flat',padx=3,pady=0,cursor='hand2',
                                 wraplength=150,justify='left')
         self.pick.pack(side='left')
         self.menu=menu=tk.Menu(self.pick,tearoff=False,font=(FONT,-14))
-        menu.add_command(label='搜索联系人…',command=lambda:w.after_idle(self.search))
-        menu.add_command(label='框选姓名或邮箱',command=lambda:w.after_idle(app.scan_recipient))
-        menu.add_command(label='＋ 添加联系人',command=lambda:w.after_idle(self.add))
+        menu.add_command(label=tr('搜索联系人…'),command=lambda:w.after_idle(self.search))
+        menu.add_command(label=tr('框选姓名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
+        menu.add_command(label=tr('＋ 添加联系人'),command=lambda:w.after_idle(self.add))
         menu.add_separator()
         for person in sorted(app.st.book)[:12]:
             menu.add_command(label=person,command=lambda n=person:self.select(n))
@@ -109,7 +110,7 @@ class InputBar:
         head.pack_configure(pady=(5,6))
         self.send_key=app.shortcuts['S']
         self.key_hint='' if self.send_key==sc.OFF else '  '+app.key_label('S')
-        self.action=tk.Button(head,text='加密'+self.key_hint,command=self.send,
+        self.action=tk.Button(head,text=tr('加密')+self.key_hint,command=self.send,
                              font=(FONT,-13,'bold'),bg=BLUE,fg=WHITE,activebackground='#1E229E',
                              activeforeground=WHITE,relief='flat',cursor='hand2',padx=9,pady=1,
                              state='disabled',disabledforeground='#C7CBFF',bd=0)
@@ -125,7 +126,7 @@ class InputBar:
             t.bind(event,lambda e:'break')
         self.reset_timer()
         if name:self.select(name)
-        else:self.fallback('请选择收件人')
+        else:self.fallback(tr('请选择收件人'))
         reveal(w,t)
         w.after(300,self.check_focus)
 
@@ -159,7 +160,7 @@ class InputBar:
     def no_match(self,reason):
         self.name=self.token=None
         self.action.config(state='disabled')
-        self.pick.config(text='选联系人 ▾')
+        self.pick.config(text=tr('选联系人 ▾'))
         self.hint.config(text=reason,fg=RED)
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
 
@@ -167,12 +168,12 @@ class InputBar:
         dest=self.app.st.book[name]
         self.name,self.token=name,dest['card']
         self.pick.config(text=name+' ▾')
-        status=('上次联系人' if previous else '已选联系人')+(' · 已核对' if dest['verified'] else ' · 未核对')
+        status=(tr('上次联系人') if previous else tr('已选联系人'))+(tr(' · 已核对') if dest['verified'] else tr(' · 未核对'))
         self.hint.config(text=status,fg=GRAY if dest['verified'] else '#96521B')
         if not previous:
             try:self.app.st.remember(self.token)
-            except OSError:self.hint.config(text='本次可用，未能记住联系人',fg=RED)
-        self.action.config(text='加密复制'+self.key_hint)
+            except OSError:self.hint.config(text=tr('本次可用，未能记住联系人'),fg=RED)
+        self.action.config(text=tr('加密复制')+self.key_hint)
         self.validate()
         if self.win.winfo_viewable():
             d.position_bar(self.win,self.win.anchor)
@@ -181,7 +182,7 @@ class InputBar:
     def validate(self):
         body=self.draft.get('1.0','end-1c')
         size=len(body.encode())
-        self.counter.config(text=f'{size} / 1200 字节',fg=RED if size>1200 else GRAY)
+        self.counter.config(text=f'{size} / 1200 '+tr('字节'),fg=RED if size>1200 else GRAY)
         if size>=900:self.counter.pack(anchor='e',padx=12,pady=(0,5))
         else:self.counter.pack_forget()
         enabled=self.token and body.strip() and size<=1200
@@ -221,7 +222,7 @@ class InputBar:
                 if adding and len(self.app.st.book)<=12:
                     self.menu.add_command(label=name,command=lambda:self.select(name))
                 self.select(name)
-            elif not self.token:self.no_match('请选择收件人')
+            elif not self.token:self.no_match(tr('请选择收件人'))
             self.lost_focus=False
             self.win.after(60,lambda:None if self.closed else reveal(self.win,self.draft))
         dialog(done=resume)
@@ -248,7 +249,7 @@ class InputBar:
             if self.action['state']=='disabled':return 'break'
             encrypted=seal(body,self.token,st.me)
         except Exception:
-            self.hint.config(text='未完成，请检查名片及正文',fg=RED)
+            self.hint.config(text=tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
         try:st.remember(self.token)
         except OSError:pass
@@ -256,7 +257,7 @@ class InputBar:
         self.close()
         w,head=surface(self.app,anchor)
         self.app.result=w
-        label(head,'已加密给  '+self.name,14,INK,True,wraplength=265).pack(side='left')
+        label(head,tr('已加密给  ')+self.name,14,INK,True,wraplength=265).pack(side='left')
         close=label(head,'×',20,GRAY,cursor='hand2')
         close.pack(side='right')
         close.bind('<Button-1>',lambda e:self.app.clear_result())
@@ -266,5 +267,5 @@ class InputBar:
         w.deiconify()
         copied=self.output.copy()
         if self.h:d.u.SetForegroundWindow(d.w.HWND(self.h))
-        if copied:self.output.status.config(text='已复制密文，请手动粘贴')
+        if copied:self.output.status.config(text=tr('已复制密文，请手动粘贴'))
         return 'break'

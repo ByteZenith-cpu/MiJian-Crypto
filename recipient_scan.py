@@ -1,4 +1,5 @@
 """One explicit, single-line screen selection. No saved capture region."""
+from i18n import tr
 import asyncio
 import ctypes as c
 from ctypes import wintypes as w
@@ -22,7 +23,7 @@ def resolve(text,book):
 def bounds(a,b):
     x,y=min(a[0],b[0]),min(a[1],b[1])
     width,height=abs(a[0]-b[0]),abs(a[1]-b[1])
-    need(8<=width<=3200 and 8<=height<=240,'请只框选一行姓名或邮箱')
+    need(8<=width<=3200 and 8<=height<=240,tr('请只框选一行姓名或邮箱'))
     return x,y,width,height
 
 def capture_line(rect):
@@ -32,18 +33,18 @@ def capture_line(rect):
     user.GetDC.restype=gdi.CreateCompatibleDC.restype=w.HDC
     gdi.CreateDIBSection.restype=gdi.SelectObject.restype=w.HANDLE
     screen=w.HDC(user.GetDC(None))
-    need(screen.value,'屏幕不可用')
+    need(screen.value,tr('屏幕不可用'))
     dc=bitmap=previous=None
     try:
         dc=w.HDC(gdi.CreateCompatibleDC(screen))
-        need(dc.value,'无法读取选区')
+        need(dc.value,tr('无法读取选区'))
         # BITMAPINFOHEADER: size, width, negative height, planes=1, bpp=32, BI_RGB.
         header=(c.c_int32*10)(40,width,-height,1|(32<<16))
         bits=c.c_void_p()
         bitmap=w.HANDLE(gdi.CreateDIBSection(screen,c.byref(header),0,c.byref(bits),None,0))
-        need(bitmap.value and bits.value,'无法创建选区')
+        need(bitmap.value and bits.value,tr('无法创建选区'))
         previous=w.HANDLE(gdi.SelectObject(dc,bitmap))
-        need(previous.value and gdi.BitBlt(dc,0,0,width,height,screen,x,y,0x40CC0020),'无法读取选区')
+        need(previous.value and gdi.BitBlt(dc,0,0,width,height,screen,x,y,0x40CC0020),tr('无法读取选区'))
         gdi.GdiFlush()
         return Image.frombytes('RGB',(width,height),c.string_at(bits,width*height*4),'raw','BGRX')
     finally:
@@ -70,7 +71,7 @@ class Selection:
         area=self.area=tk.Canvas(win,bg='#0C1745',cursor='crosshair',highlightthickness=0)
         area.pack(fill='both',expand=True)
         _,(x,y,right,bottom)=d.input_anchor()
-        area.create_text((x+right)//2-left,y-top+38,text='拖动框选一行姓名或邮箱    ·    Esc 取消',
+        area.create_text((x+right)//2-left,y-top+38,text=tr('拖动框选一行姓名或邮箱    ·    Esc 取消'),
                          font=('Microsoft YaHei UI',-19,'bold'),fill='white',tags='tip')
         area.bind('<ButtonPress-1>',self.begin)
         area.bind('<B1-Motion>',self.draw)
@@ -113,7 +114,7 @@ class Selection:
         except ValueError as err:
             self.point=None
             self.area.delete('box')
-            self.area.create_text(e.x,e.y+20,text=str(err)+'，请重试',fill='white',tags='tip')
+            self.area.create_text(e.x,e.y+20,text=str(err)+tr('，请重试'),fill='white',tags='tip')
             return
         self.pending=True
         self.app.r.after_cancel(self.timer)

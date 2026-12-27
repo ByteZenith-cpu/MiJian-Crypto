@@ -1,4 +1,5 @@
 """Windows notification area icon and native menu on their own message thread."""
+from i18n import tr
 import ctypes as c
 from ctypes import wintypes as w
 class IconData(c.Structure):
@@ -31,21 +32,25 @@ class Tray:
         self.data.hIcon=u.LoadImageW(None,str(self.icon),1,32,32,0x10)
         if not self.data.hIcon:return
         self.data.uID=1;self.data.uFlags=7;self.data.uCallbackMessage=0x8002
-        self.data.szTip='密笺 for Win · 单击打开，右键查看菜单'
+        self.data.szTip=tr('密笺 for Win · 单击打开，右键查看菜单')
         self.restart=u.RegisterWindowMessageW('TaskbarCreated')
         callback=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)
         self.proc=callback(self.handler)
         self.old=u.SetWindowLongPtrW(w.HWND(hwnd),-4,self.proc)
         if self.old:self.visible=bool(notify(0,c.byref(self.data)))
+    def refresh_language(self):
+        if self.visible:
+            self.data.szTip=tr('密笺 for Win · 单击打开，右键查看菜单')
+            notify(1,c.byref(self.data))
     def menu(self,hwnd):
         menu=u.CreatePopupMenu()
         if not menu:return
         owner=w.HWND(hwnd)
         try:
-            u.AppendMenuW(menu,0,1,'打开密笺')
-            u.AppendMenuW(menu,0,2,'设置与更新')
+            u.AppendMenuW(menu,0,1,tr('打开密笺'))
+            u.AppendMenuW(menu,0,2,tr('设置与更新'))
             u.AppendMenuW(menu,0x800,0,None)
-            u.AppendMenuW(menu,0,3,'退出密笺')
+            u.AppendMenuW(menu,0,3,tr('退出密笺'))
             pt=w.POINT()
             u.GetCursorPos(c.byref(pt))
             u.SetForegroundWindow(owner)
@@ -75,6 +80,6 @@ class Tray:
         bubble.uID=self.data.uID
         bubble.uFlags=16
         bubble.dwInfoFlags=1
-        bubble.szInfoTitle='密笺 '+version+' 可用'
-        bubble.szInfo='点托盘图标，在「设置与更新」里安装新版。'
+        bubble.szInfoTitle=tr('密笺 ')+version+tr(' 可用')
+        bubble.szInfo=tr('点托盘图标，在「设置与更新」里安装新版。')
         notify(1,c.byref(bubble))

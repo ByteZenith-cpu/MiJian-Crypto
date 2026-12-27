@@ -1,4 +1,5 @@
 """Optional per-user Windows sign-in setting, independent of identity backup."""
+from i18n import tr
 import sys
 import winreg
 
@@ -17,13 +18,13 @@ def enabled():
 
 def set_enabled(enable):
     if not getattr(sys,'frozen',False):
-        raise ValueError('请在打包后的密笺里设置开机自启。')
+        raise ValueError(tr('请在打包后的密笺里设置开机自启。'))
     if enable:
         if len(command())>260 or sys.executable.startswith('\\\\'):
-            raise ValueError('请将程序安装在路径较短的本地目录。')
+            raise ValueError(tr('请将程序安装在路径较短的本地目录。'))
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,RUN,0,winreg.KEY_SET_VALUE) as k:
             winreg.SetValueEx(k,NAME,0,winreg.REG_SZ,command())
     elif enabled():
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,RUN,0,winreg.KEY_SET_VALUE) as k:
             winreg.DeleteValue(k,NAME)
-    if enabled()!=enable:raise OSError('无法保存启动设置')
+    if enabled()!=enable:raise OSError(tr('无法保存启动设置'))

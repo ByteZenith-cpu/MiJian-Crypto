@@ -1,4 +1,5 @@
 """Portable user-initiated backup. Generate a fresh random transfer key per file."""
+from i18n import tr
 import json
 import os
 import re
@@ -25,7 +26,7 @@ def pack(state,include_contacts):
     emails={name:state.book[name]['email'] for name in payload['contacts'] if state.book[name].get('email')}
     if emails:payload['emails']=emails
     plain=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode('utf8')
-    need(len(plain)+33<=MAX_FILE,'备份太大，请取消勾选通讯录后重试')
+    need(len(plain)+33<=MAX_FILE,tr('备份太大，请取消勾选通讯录后重试'))
     key,nonce=secrets.token_bytes(16),secrets.token_bytes(12)
     cipher=AES.new(key,AES.MODE_GCM,nonce=nonce)
     cipher.update(MAGIC)
@@ -35,13 +36,13 @@ def pack(state,include_contacts):
 def export_file(state,path,include_contacts):
     local_path(path)
     path=Path(path)
-    need(path.suffix.lower()=='.mjb','请选择 .mjb 文件名')
+    need(path.suffix.lower()=='.mjb',tr('请选择 .mjb 文件名'))
     blob,transfer_code=pack(state,include_contacts)
     with path.open('xb') as out:
         out.write(blob)
         out.flush()
         os.fsync(out.fileno())
-    need(path.read_bytes()==blob,'文件写入不完整，请另选位置导出')
+    need(path.read_bytes()==blob,tr('文件写入不完整，请另选位置导出'))
     return transfer_code
 
 def read_file(path):
@@ -50,8 +51,8 @@ def read_file(path):
 
 def unpack(blob,transfer_code):
     key=re.sub(r'[\s-]','',transfer_code)
-    need(re.fullmatch(r'[0-9a-fA-F]{32}',key),'请填写完整的 32 位迁移码')
-    need(33<len(blob)<=MAX_FILE and blob.startswith(MAGIC),'请选择完整的密笺 .mjb 迁移文件')
+    need(re.fullmatch(r'[0-9a-fA-F]{32}',key),tr('请填写完整的 32 位迁移码'))
+    need(33<len(blob)<=MAX_FILE and blob.startswith(MAGIC),tr('请选择完整的密笺 .mjb 迁移文件'))
     try:
         cipher=AES.new(bytes.fromhex(key),AES.MODE_GCM,nonce=blob[5:17])
         cipher.update(MAGIC)
@@ -64,7 +65,7 @@ def unpack(blob,transfer_code):
         for key in [data['current'],*data['previous']]:identity(key)
         return data
     except (ValueError,TypeError,AttributeError,RecursionError):
-        raise ValueError('迁移码不匹配，或文件已损坏。当前账户未更改。') from None
+        raise ValueError(tr('迁移码不匹配，或文件已损坏。当前账户未更改。')) from None
 
 class ImportPlan:
     """Preview is read-only. Commit re-protects the merged account for this user."""
@@ -81,10 +82,10 @@ class ImportPlan:
             if token not in seen:
                 self.previous.append(value)
                 seen.add(token)
-        need(len(self.previous)<=MAX_KEYS,'合并后旧密钥超过 8 把，已取消迁移。请先备份两台电脑的密钥。')
+        need(len(self.previous)<=MAX_KEYS,tr('合并后旧密钥超过 8 把，已取消迁移。请先备份两台电脑的密钥。'))
         self.book=dict(state.book)
         need(all(f['card']!=card(self.me) for f in self.book.values()),
-             '待导入的名片已在本机通讯录中。请核对并移除该联系人后再试。')
+             tr('待导入的名片已在本机通讯录中。请核对并移除该联系人后再试。'))
         self.added=self.skipped=0
         known={f['card'] for f in self.book.values()} | seen
         for name,token in data['contacts'].items():
@@ -93,12 +94,12 @@ class ImportPlan:
                 name in self.book or token in known):
                 self.skipped+=1
                 continue
-            need(isinstance(token,str) and token==card(public(token)),'备份中的名片无效')
+            need(isinstance(token,str) and token==card(public(token)),tr('备份中的名片无效'))
             self.book[name]=dict(card=token,verified=False,email=contact_email(data.get('emails',{}).get(name,'')))
             self.added+=1
             known.add(token)
     def commit(self,state):
-        need(self.original==state.data['key'],'本机身份有变化，请重新导入')
+        need(self.original==state.data['key'],tr('本机身份有变化，请重新导入'))
         account=dict(state.data,key=self.current,previous=self.previous,book=self.book)
         account.pop('last_recipient',None)
         state._write(account)

@@ -296,11 +296,11 @@ def migration_tests(root,ok):
     assert not migration.unpack(backup,key)['contacts'] and 'emails' not in migration.unpack(backup,key)
     ok('encrypted migration, tamper, preview, rollback, old and local keys, no contact overwrite')
 
-def idle_worker(pipe,base):
+def idle_worker(pipe,base,language='zh'):
     import time
     time.sleep(30)
 
-def current_worker(pipe,base):
+def current_worker(pipe,base,language='zh'):
     pipe.send_bytes(b'current')
     pipe.close()
 
@@ -447,6 +447,37 @@ def search_tests(state,ok):
     ok('single-line selection, name/email resolution, negative coordinates and ambiguous matches')
     ok('manual fuzzy, pinyin, initials, email, legacy contacts and exact OCR isolation')
 
+def language_tests(app,ok):
+    import i18n,shortcuts as sc
+    from keyeditor import Editor
+    before=core.card(app.st.me)
+    app.settings()
+    def select(index):
+        app.language_picker.current(index)
+        app.language_picker.event_generate('<<ComboboxSelected>>')
+        app.r.update_idletasks()
+    select(1)
+    assert app.page=='Settings' and app.language_picker.get()=='English'
+    saved=core.State(app.st.path.parent)
+    assert saved.data['language']=='en' and core.card(saved.me)==before
+    assert '张小明' in saved.book and saved.book==app.st.book
+    assert sc.display(sc.OFF)=='Off' and i18n.tr('写信')=='Write'
+    for page in (app.mycard,app.contacts,app.home):page()
+    editor=Editor(app)
+    editor.set_key('C',sc.OFF)
+    assert editor.rows['C'][1].get()=='Off'
+    original=app.configure_keys
+    captured={}
+    app.configure_keys=lambda values,repeat:captured.update(values)
+    try:editor.save()
+    finally:app.configure_keys=original
+    assert captured==dict(app.shortcuts,C=sc.OFF)
+    app.settings()
+    select(0)
+    assert app.page=='设置与更新' and i18n.tr('写信')=='写信'
+    assert core.State(app.st.path.parent).data['language']=='zh'
+    ok('Language switch, persistence, identity, contacts and shortcuts')
+
 def run():
     from app import App
     report=Path(tempfile.gettempdir())/'mijian-selftest.log'
@@ -483,6 +514,7 @@ def run():
                 guest=core.State(Path(tmp)/'guest')
                 guest.add('张小明',core.card(b.me))
                 r=tk.Tk();r.withdraw();app=App(r,guest,True)
+                language_tests(app,ok)
                 for f in [app.mycard,app.contacts,app.settings,app.home]:f();r.update_idletasks()
                 bar_tests(app,b,ok)
                 chat_tests(app,b,ok)

@@ -10,13 +10,10 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**1.4.2 手动框选收件人**
+**1.4.3 中英文界面 · English interface**
 
-- 按 **Alt + W** 框选一行姓名或完整邮箱。密笺只对本次选区做本地 OCR。唯一匹配后打开写信栏，地址重复或未能匹配时请手选。
-- 如果 Alt + W 已被占用，启动时会尝试 **Alt + Shift + W**。首页会显示实际快捷键，也可用小栏「••• → 框选姓名或邮箱写信」。
-- 默认写信键改为 **Ctrl + Alt + V**，保留自定义组合。直接写信会预选上次联系人。写到一半也可框选换人，取消会保留草稿。
-- 移除固定微信姓名区域、自动标题识别与自动填入。请确认收件人，按 **Ctrl + Enter** 加密复制，回到聊天软件按 **Ctrl + V** 粘贴并自行发送。
-- 双方先互换名片。安全码核对可选，建议当面或通话比对。收到消息后，复制完整密文并按 **Ctrl + Alt + C** 读信。
+- 在「设置与更新 / EN」右上角的 **Language** 选择「简体中文」或 **English**。切换后立即生效，下次启动保留选择。身份、通讯录和快捷键保持不变。
+- Open **设置与更新 / EN → Language → English**. MiJian remembers your choice. To switch back, choose **Settings → Language → 简体中文**.
 
 [密笺官网](https://mijian.fun/)
 

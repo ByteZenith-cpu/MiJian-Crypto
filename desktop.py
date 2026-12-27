@@ -1,3 +1,4 @@
+from i18n import tr
 import ctypes as c, ctypes.wintypes as w
 from pathlib import Path
 from PIL import Image,ImageOps
@@ -77,7 +78,7 @@ def foreground():
     finally:k.CloseHandle(w.HANDLE(p))
 def frame(h):
     r=w.RECT();pt=w.POINT()
-    need(u.GetClientRect(w.HWND(h),c.byref(r)) and u.ClientToScreen(w.HWND(h),c.byref(pt)),'微信窗口不可用')
+    need(u.GetClientRect(w.HWND(h),c.byref(r)) and u.ClientToScreen(w.HWND(h),c.byref(pt)),tr('微信窗口不可用'))
     return pt.x,pt.y,r.right,r.bottom,u.GetDpiForWindow(w.HWND(h)) or 96
 async def recognize(image):
     from winrt.windows.media.ocr import OcrEngine
@@ -86,7 +87,7 @@ async def recognize(image):
     langs=list(OcrEngine.available_recognizer_languages)
     lang=next((v for v in langs if v.language_tag.startswith('zh-Hans')),None)
     engine=OcrEngine.try_create_from_language(lang) if lang else OcrEngine.try_create_from_user_profile_languages()
-    need(engine,'请在 Windows 语言选项安装中文 OCR')
+    need(engine,tr('请在 Windows 语言选项安装中文 OCR'))
     g=ImageOps.grayscale(image)
     if g.getpixel((0,0))<100:g=ImageOps.invert(g)
     # Oversized glyphs can result in no lines. Retry with the same local pixels.
@@ -98,9 +99,9 @@ async def recognize(image):
         bmp=SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(),BitmapPixelFormat.BGRA8,img.width,img.height,BitmapAlphaMode.IGNORE)
         result=await engine.recognize_async(bmp)
         lines=[norm(line.text) for line in result.lines if line.text.strip()]
-        need(len(lines)<=1,'请只框选一行姓名或邮箱')
+        need(len(lines)<=1,tr('请只框选一行姓名或邮箱'))
         if lines:return lines[0]
-    raise ValueError('未识别到姓名或邮箱')
+    raise ValueError(tr('未识别到姓名或邮箱'))
 def clipboard(limit=4096):
     if not u.OpenClipboard(None):return ''
     try:

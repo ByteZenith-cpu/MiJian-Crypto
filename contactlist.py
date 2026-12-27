@@ -1,4 +1,5 @@
 """Local search suggestions. Never used to infer a WeChat recipient."""
+from i18n import tr
 import tkinter as tk
 import unicodedata
 from functools import lru_cache
@@ -42,12 +43,12 @@ class ContactList:
         self.book,self.choose,self.changed=book,choose,changed
         top=tk.Frame(parent,bg=WHITE)
         top.pack(fill='x',pady=(0,8))
-        label(top,'搜索',14,INK,True).pack(side='left',padx=(0,10))
+        label(top,tr('搜索'),14,INK,True).pack(side='left',padx=(0,10))
         self.query=tk.StringVar(top)
         self.entry=tk.Entry(top,textvariable=self.query,bg='#F0F3FF',fg=INK,bd=0,
                             font=(FONT,-16),insertbackground=BLUE,width=12)
         self.entry.pack(side='left',fill='x',expand=True,ipady=5)
-        clear=label(top,'清空',14,BLUE,True,cursor='hand2')
+        clear=label(top,tr('清空'),14,BLUE,True,cursor='hand2')
         clear.pack(side='left',padx=12)
         clear.bind('<Button-1>',lambda e:self.clear())
         self.count=label(top,'',13,GRAY)
@@ -79,10 +80,10 @@ class ContactList:
     def filter(self,selected=None):
         self.names=search(self.book,self.query.get())
         self.box.delete(0,'end')
-        self.count.config(text=f'{len(self.names)} / {len(self.book)} 人')
+        self.count.config(text=f'{len(self.names)} / {len(self.book)} '+tr('人' if len(self.book)!=1 else '位联系人'))
         for name in self.names:
             person=self.book[name]
-            status='已核对' if person['verified'] else '安全码未核对'
+            status=tr('已核对') if person['verified'] else tr('安全码未核对')
             self.box.insert('end',f"  {name}   ·   {status}     {person.get('email','')}")
         if self.names:self.select(self.names.index(selected) if selected in self.names else 0)
         else:self.changed(None)

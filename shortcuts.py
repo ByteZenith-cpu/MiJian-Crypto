@@ -1,4 +1,5 @@
 """User-defined shortcuts. Submit is local to the input bar."""
+from i18n import tr
 import ctypes as c
 from ctypes import wintypes as w
 import string
@@ -23,7 +24,7 @@ def combine(mods,key):
     return key if mods=='无' else mods+'+'+key
 
 def display(value):
-    return value.replace('+',' + ')
+    return tr('停用') if value==OFF else value.replace('+',' + ')
 
 def spec(value):
     mods,key=split(value)
@@ -31,23 +32,24 @@ def spec(value):
 
 def validate(values):
     if not isinstance(values,dict) or set(values)!=set(DEFAULTS):
-        raise ValueError('请检查快捷键设置')
+        raise ValueError(tr('请检查快捷键设置'))
     seen={}
     for action,title in TITLES.items():
+        title=tr(title)
         value=values[action]
         if value==OFF:continue
-        if not isinstance(value,str):raise ValueError('请重新选择按键')
+        if not isinstance(value,str):raise ValueError(tr('请重新选择按键'))
         mods,key=split(value)
         if mods not in MODS or key not in KEYS or value!=combine(mods,key):
-            raise ValueError('请重新选择按键')
+            raise ValueError(tr('请重新选择按键'))
         if mods in ('无','Shift') and len(key)==1:
-            raise ValueError(title+'需要搭配 Ctrl 或 Alt，以免影响日常打字')
+            raise ValueError(title+tr('需要搭配 Ctrl 或 Alt，以免影响日常打字'))
         if key=='Enter' and action!='S':
-            raise ValueError('Enter 只用于输入栏内加密，请为'+title+'选择其他键')
+            raise ValueError(tr('Enter 只用于输入栏内加密，请为')+title+tr('选择其他键'))
         if value in ('Ctrl+V','Ctrl+C','Ctrl+X','Ctrl+A','Ctrl+Z','Ctrl+Y','Alt+F4'):
-            raise ValueError(display(value)+' 是常用系统或编辑按键，请换一组')
+            raise ValueError(display(value)+tr(' 是常用系统或编辑按键，请换一组'))
         if value in seen:
-            raise ValueError(seen[value]+'和'+title+'重复使用了 '+display(value))
+            raise ValueError(seen[value]+tr('和')+title+tr('重复使用了 ')+display(value))
         seen[value]=title
 
 def load(data):
@@ -81,12 +83,12 @@ class NativeWindow:
         u.CallWindowProcW.argtypes=[c.c_void_p,w.HWND,w.UINT,w.WPARAM,w.LPARAM]
         self.events=events
         self.handle=w.HWND(u.CreateWindowExW(0,'STATIC','MiJianKeys',0,0,0,0,0,None,None,None,None))
-        if not self.handle:raise OSError('无法初始化快捷键')
+        if not self.handle:raise OSError(tr('无法初始化快捷键'))
         self.callback=c.WINFUNCTYPE(c.c_ssize_t,w.HWND,w.UINT,w.WPARAM,w.LPARAM)(self.dispatch)
         self.old=u.SetWindowLongPtrW(self.handle,-4,self.callback)
         if not self.old:
             u.DestroyWindow(self.handle)
-            raise OSError('无法初始化快捷键')
+            raise OSError(tr('无法初始化快捷键'))
     def dispatch(self,hwnd,msg,wp,lp):
         if msg==0x312:
             self.events.put(('shortcut',int(wp)))
@@ -137,13 +139,13 @@ class Bindings:
                 value=values[action]
                 if value==OFF or value in self.live:continue
                 slot=self.acquire(value)
-                if not slot:raise ValueError(display(value)+' 已被占用或系统不支持，请换一组')
+                if not slot:raise ValueError(display(value)+tr(' 已被占用或系统不支持，请换一组'))
                 staged[value]=slot
             # Check availability without permanently registering the local action.
             local=values['S']
             if local!=OFF and local not in self.live and local!=self.values['S']:
                 slot=self.acquire(local)
-                if not slot:raise ValueError(display(local)+' 已被占用，请换一组')
+                if not slot:raise ValueError(display(local)+tr(' 已被占用，请换一组'))
                 self.backend.release(slot)
             persist()
         except Exception:

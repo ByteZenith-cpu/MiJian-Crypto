@@ -1,4 +1,6 @@
 """The only network client is an interruptible update process."""
+from i18n import tr
+import i18n
 import multiprocessing as mp
 import threading
 from pathlib import PureWindowsPath
@@ -11,21 +13,22 @@ def guard(event,args):
     if not blocked:return
     if event in ('urllib.Request','http.client.connect','socket.getaddrinfo','socket.gethostbyname',
                  'socket.gethostbyaddr','socket.getnameinfo','socket.sendto','socket.sendmsg'):
-        raise PermissionError(OFFLINE)
+        raise PermissionError(tr(OFFLINE))
     if event=='socket.connect':
         address=args[1]
         # Windows asyncio uses a loopback socket pair for local OCR callbacks.
         if not isinstance(address,tuple) or address[0] not in ('127.0.0.1','::1'):
-            raise PermissionError(OFFLINE)
+            raise PermissionError(tr(OFFLINE))
 
 def local_path(path):
     if not blocked:return
     target=PureWindowsPath(path)
     if (not target.is_absolute() or len(target.drive)!=2 or
         ctypes.windll.kernel32.GetDriveTypeW(target.anchor) not in (2,3,6)):
-        raise PermissionError('禁止联网时请选择本地磁盘或 U 盘')
+        raise PermissionError(tr('禁止联网时请选择本地磁盘或 U 盘'))
 
-def worker(pipe,base):
+def worker(pipe,base,language='zh'):
+    i18n.set_language(language)
     import upgrade
     try:
         item=upgrade.check(base,progress=lambda status:pipe.send_bytes(b'progress:'+status.encode('utf8')))
@@ -34,7 +37,7 @@ def worker(pipe,base):
             pipe.send_bytes(b'update')
             for data in item[1:]:pipe.send_bytes(data)
     except Exception as err:
-        reason=str(err) if isinstance(err,ValueError) else '连接失败，请稍后重试'
+        reason=str(err) if isinstance(err,ValueError) else tr('连接失败，请稍后重试')
         try:pipe.send_bytes(b'error:'+reason.encode('utf8')[:1024])
         except OSError:pass
     finally:pipe.close()
@@ -45,14 +48,14 @@ def receive(pipe,progress=None):
     while status.startswith(b'progress:'):
         if progress:progress(status[9:].decode('utf8'))
         status=pipe.recv_bytes(2048)
-    if status==b'current':return '已是最新版本  '+upgrade.VERSION,None
+    if status==b'current':return tr('已是最新版本  ')+upgrade.VERSION,None
     if status.startswith(b'error:'):return status[6:].decode('utf8',errors='replace'),None
-    if status!=b'update':raise ValueError('无效的更新响应')
+    if status!=b'update':raise ValueError(tr('无效的更新响应'))
     m,s,p=(pipe.recv_bytes(n) for n in (8192,256,104857600))
     data=upgrade.verify(m,s,p)
     if upgrade.version(data['version'])<=upgrade.version(upgrade.VERSION):
-        raise ValueError('版本错误')
-    return '新版 '+data['version']+' 已下载，签名校验通过。',(data,m,s,p)
+        raise ValueError(tr('版本错误'))
+    return tr('新版 ')+data['version']+tr(' 已下载，签名校验通过。'),(data,m,s,p)
 
 class UpdateTask:
     def __init__(self,events):
@@ -61,12 +64,12 @@ class UpdateTask:
         self.generation=0
 
     def start(self,base):
-        if blocked:raise PermissionError(OFFLINE)
+        if blocked:raise PermissionError(tr(OFFLINE))
         self.stop()
         generation=self.generation
         context=mp.get_context('spawn')
         rx,tx=context.Pipe(duplex=False)
-        job=context.Process(target=worker,args=(tx,base),daemon=True)
+        job=context.Process(target=worker,args=(tx,base,i18n.language),daemon=True)
         try:job.start()
         except Exception:
             rx.close()
@@ -77,7 +80,7 @@ class UpdateTask:
             if generation==self.generation:self.events.put(('progress',(generation,status)))
         def listen():
             try:result=receive(rx,progress)
-            except Exception:result=('更新检查已中断，请稍后重试',None)
+            except Exception:result=(tr('更新检查已中断，请稍后重试'),None)
             finally:rx.close()
             if generation==self.generation:self.events.put(('checked',(generation,result)))
         threading.Thread(target=listen,daemon=True).start()

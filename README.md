@@ -8,7 +8,9 @@
 
 MiJian is an open-source Windows app for encrypting text before you send it via WeChat or email.
 
-Windows 10 / 11 x64　·　1.4.2 公开测试版　·　MIT 开源
+Windows 10 / 11 x64　·　1.4.3 公开测试版　·　MIT 开源
+
+**English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
 [官网 mijian.fun](https://mijian.fun/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases)
 
@@ -115,7 +117,7 @@ Windows 10 / 11 x64　·　1.4.2 公开测试版　·　MIT 开源
 
 ### 密笺目前不能保护什么？
 
-| 风险或需求 | 1.4.2 支持情况 | 对你意味着什么 |
+| 风险或需求 | 1.4.3 支持情况 | 对你意味着什么 |
 | --- | --- | --- |
 | 电脑被植入恶意程序 | ❌ 无法保证 | 恶意程序可能在加密前或解密后读取原文。 |
 | 输入法记录你的明文 | ❌ 无法保证 | 输入法会接触你键入的文字。密笺的「禁止联网」开关无法控制输入法。 |
