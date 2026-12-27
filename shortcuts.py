@@ -3,9 +3,10 @@ import ctypes as c
 from ctypes import wintypes as w
 import string
 
-DEFAULTS={'B':'Ctrl+Alt+B','C':'Ctrl+Alt+C','M':'Ctrl+Alt+J','T':'Ctrl+Alt+T','S':'Ctrl+Enter'}
-TITLES={'B':'写信','C':'读信','M':'开关全局加密栏','T':'框选微信姓名','S':'加密填入 / 复制'}
-GLOBAL='BCMT'
+DEFAULTS={'B':'Ctrl+Alt+V','C':'Ctrl+Alt+C','Q':'Alt+W','M':'Ctrl+Alt+J','S':'Ctrl+Enter'}
+TITLES={'B':'写信','C':'读信','Q':'框选姓名或邮箱写信','M':'开关全局加密栏','S':'加密复制'}
+GLOBAL='BCQM'
+SCAN_FALLBACK='Alt+Shift+W'
 MODS={'Ctrl+Alt':3,'Ctrl+Shift':6,'Alt+Shift':5,'Ctrl':2,'Alt':1,'Ctrl+Alt+Shift':7,'Shift':4,'无':0}
 KEYS={key:ord(key) for key in string.ascii_uppercase+string.digits}
 KEYS.update({'F'+str(i):111+i for i in range(1,12)})
@@ -51,9 +52,14 @@ def validate(values):
 
 def load(data):
     values=data.get('shortcuts',DEFAULTS)
-    if isinstance(values,dict) and set(values)==set('BCTS'):
-        # Preserve a custom assignment from before the global bar existed.
-        values=dict(values,M=OFF if DEFAULTS['M'] in values.values() else DEFAULTS['M'])
+    if isinstance(values,dict) and set(values) in (set('BCTS'),set('BCMTS')):
+        values=values.copy()
+        del values['T']
+        for action in ('M','Q'):
+            if action not in values:
+                values[action]=OFF if DEFAULTS[action] in values.values() else DEFAULTS[action]
+        if values['B']=='Ctrl+Alt+B' and DEFAULTS['B'] not in values.values():
+            values['B']=DEFAULTS['B']
     try:validate(values)
     except ValueError:return DEFAULTS.copy()
     return values.copy()
@@ -104,10 +110,16 @@ class Bindings:
         self.live={}
         self.serial=100
         self.values=values.copy()
+        self.scan_fallback=False
         for action in GLOBAL:
             value=values[action]
             if value==OFF:continue
             slot=self.acquire(value)
+            if not slot and action=='Q' and value==DEFAULTS['Q'] and SCAN_FALLBACK not in values.values():
+                slot=self.acquire(SCAN_FALLBACK)
+                if slot:
+                    self.scan_fallback=True
+                    self.values[action]=value=SCAN_FALLBACK
             if slot:self.live[value]=slot
     def acquire(self,value):
         self.serial=self.serial%0xBFFF+1
@@ -142,6 +154,7 @@ class Bindings:
             if old not in wanted:self.backend.release(self.live.pop(old))
         self.live.update(staged)
         self.values=values.copy()
+        self.scan_fallback=False
     def close(self):
         for slot in self.live.values():self.backend.release(slot)
         self.live.clear()

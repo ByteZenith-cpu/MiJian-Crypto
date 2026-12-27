@@ -1,6 +1,6 @@
-import ctypes as c, ctypes.wintypes as w, asyncio, os
+import ctypes as c, ctypes.wintypes as w
 from pathlib import Path
-from PIL import ImageGrab,Image,ImageOps
+from PIL import Image,ImageOps
 from core import need, norm
 u,k=c.windll.user32,c.windll.kernel32
 u.GetForegroundWindow.restype=w.HWND
@@ -79,19 +79,6 @@ def frame(h):
     r=w.RECT();pt=w.POINT()
     need(u.GetClientRect(w.HWND(h),c.byref(r)) and u.ClientToScreen(w.HWND(h),c.byref(pt)),'微信窗口不可用')
     return pt.x,pt.y,r.right,r.bottom,u.GetDpiForWindow(w.HWND(h)) or 96
-def capture(h,region):
-    need(h and foreground()==h,'请先点击微信的聊天输入框')
-    need(region,'请在微信状态栏的「•••」中框选微信姓名')
-    x,y,width,height,dpi=frame(h)
-    left,top,right,bottom,d=region
-    need(d==dpi and 0<=left<right<=width and 0<=top<bottom<=min(height,round(165*dpi/96)),'请在当前窗口重新框选微信姓名')
-    for px in (left+1,(left+right)//2,right-1):
-        for py in (top+1,(top+bottom)//2,bottom-1):
-            child=u.WindowFromPoint(w.POINT(x+px,y+py))
-            need(u.GetAncestor(w.HWND(child),2)==h,'微信标题被其他窗口遮挡')
-    im=ImageGrab.grab((x+left,y+top,x+right,y+bottom),all_screens=True)
-    need(foreground()==h and frame(h)==(x,y,width,height,dpi),'窗口已变化，请重新识别')
-    return im
 async def recognize(image):
     from winrt.windows.media.ocr import OcrEngine
     from winrt.windows.graphics.imaging import SoftwareBitmap,BitmapPixelFormat,BitmapAlphaMode
@@ -102,16 +89,18 @@ async def recognize(image):
     need(engine,'请在 Windows 语言选项安装中文 OCR')
     g=ImageOps.grayscale(image)
     if g.getpixel((0,0))<100:g=ImageOps.invert(g)
-    scale=min(4,3200//g.width)
-    img=ImageOps.expand(g.resize((g.width*scale,g.height*scale),Image.Resampling.LANCZOS),20,255).convert('RGBA')
-    writer=DataWriter();writer.write_bytes(img.tobytes('raw','BGRA'))
-    bmp=SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(),BitmapPixelFormat.BGRA8,img.width,img.height,BitmapAlphaMode.IGNORE)
-    result=await engine.recognize_async(bmp)
-    lines=[norm(line.text) for line in result.lines if line.text.strip()]
-    need(len(lines)==1,'没有读到唯一的姓名，请重新框选标题')
-    return lines[0]
-def title(h,region):
-    return asyncio.run(recognize(capture(h,region)))
+    # Oversized glyphs can result in no lines. Retry with the same local pixels.
+    limit=max(1,min(4,3200//g.width))
+    best=max(1,min(limit,64//g.height))
+    for scale in dict.fromkeys((best,1,min(2,limit),limit)):
+        img=ImageOps.expand(g.resize((g.width*scale,g.height*scale),Image.Resampling.LANCZOS),20,255).convert('RGBA')
+        writer=DataWriter();writer.write_bytes(img.tobytes('raw','BGRA'))
+        bmp=SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(),BitmapPixelFormat.BGRA8,img.width,img.height,BitmapAlphaMode.IGNORE)
+        result=await engine.recognize_async(bmp)
+        lines=[norm(line.text) for line in result.lines if line.text.strip()]
+        need(len(lines)<=1,'请只框选一行姓名或邮箱')
+        if lines:return lines[0]
+    raise ValueError('未识别到姓名或邮箱')
 def clipboard(limit=4096):
     if not u.OpenClipboard(None):return ''
     try:
@@ -124,8 +113,3 @@ def clipboard(limit=4096):
         try:return c.wstring_at(addr,n//2).partition('\0')[0].strip()
         finally:k.GlobalUnlock(handle)
     finally:u.CloseClipboard()
-def paste(h):
-    need(foreground()==h,'微信已切换，密文已复制')
-    need(not any(u.GetAsyncKeyState(x)&0x8000 for x in (16,17,18,91,92)),'快捷键还未松开，请手动粘贴密文')
-    for key,flags in [(17,0),(86,0),(86,2),(17,2)]:
-        u.keybd_event(key,0,flags,0)

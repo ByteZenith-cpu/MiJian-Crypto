@@ -60,7 +60,7 @@ class Toolbar:
 
     def refresh(self):
         a=self.app
-        if a.memo or a.writer or a.calibrating or self.win.grab_current():
+        if a.memo or a.writer or a.scanning or self.win.grab_current():
             self.hide()
             return
         if self.drag:return
@@ -139,12 +139,9 @@ class Toolbar:
             self.hide()
             if a.page=='设置与更新':a.settings()
         target=self.target
-        def calibrate():
-            self.hide()
-            if target and d.foreground()==target:a.calibrate()
         popup.add_command(label='关闭全局加密栏' if a.global_bar.get() else '开启全局加密栏',
                           command=lambda:a.r.after_idle(a.toggle_global_bar))
-        if target:popup.add_command(label='框选微信姓名',command=lambda:a.r.after_idle(calibrate))
+        popup.add_command(label='框选姓名或邮箱写信',command=lambda:a.r.after_idle(a.scan_recipient))
         popup.add_command(label='给自己',command=lambda:a.r.after_idle(a.personal))
         popup.add_command(label='密钥迁移',command=lambda:a.r.after_idle(open_page,a.transfer))
         for title,fn in [('＋ 添加联系人',a.add),('通讯录',a.contacts),('我的名片',a.mycard),('重置密钥…',a.reset_key),('自定义快捷键',a.edit_shortcuts),('设置与更新',a.settings)]:

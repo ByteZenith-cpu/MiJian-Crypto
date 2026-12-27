@@ -80,7 +80,7 @@ class State:
         if self.path.exists():
             self.data=json.loads(protect(self.path.read_bytes(),True))
         else:
-            self.data=dict(key=encode(secrets.token_bytes(32)),book={},box=None,auto=False,updates=True)
+            self.data=dict(key=encode(secrets.token_bytes(32)),book={},auto=False,updates=True)
             self.save()
         self.me=DH.import_x25519_private_key(decode(self.data['key']))
         self.book=self.data['book']
@@ -148,7 +148,7 @@ class State:
         self.data,self.book=account,book
     def add(self,name,s,email=''):
         name=norm(name)
-        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),'请填写清晰、唯一的微信备注')
+        need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),'请填写清晰、唯一的姓名或备注')
         c=card(public(s))
         need(c!=card(self.me),'这是你自己的名片。试用请点「单机体验」')
         need(name not in self.book and all(f['card']!=c for f in self.book.values()),'已有同名联系人或相同公钥，请先检查通讯录')

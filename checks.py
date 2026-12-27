@@ -89,13 +89,11 @@ def bar_tests(app,peer,ok):
     inputbar.notice=lambda *a:None
     try:
         bar=inputbar.InputBar(app)
-        bar.reading=True
         bar.draft.insert('1.0','测试中文输入')
         bar.send()
         assert not sent
         bar.select('张小明',False)
-        bar.identified('其他人')
-        assert not bar.automatic and bar.name=='张小明'
+        assert bar.name=='张小明'
         bar.draft.insert('end','字'*400)
         bar.send()
         assert not sent and bar.counter['fg']==inputbar.RED
@@ -120,28 +118,15 @@ def bar_tests(app,peer,ok):
 
 def chat_tests(app,peer,ok):
     import inputbar
-    original=desktop.title,desktop.clipboard,desktop.paste,inputbar.notice
-    seen=[]
-    try:
-        desktop.title=lambda *args:'张小明'
-        desktop.clipboard=lambda:'only ciphertext'
-        desktop.paste=lambda handle:seen.append(handle)
-        inputbar.notice=lambda *args:None
-        app.st.book['张小明']['verified']=True
+    from unittest.mock import patch
+    app.st.book['张小明']['verified']=True
+    with patch('recipient_scan.capture_line') as capture,patch.object(desktop,'recognize') as ocr:
         bar=inputbar.InputBar(app,name='张小明')
-        bar.h=123
-        bar.select('张小明',True)
-        assert bar.automatic
-        bar.close()
-        bar.insert('only ciphertext')
-        bar.insert('clipboard changed')
-        desktop.title=lambda *args:'小张'
-        bar.insert('only ciphertext')
-        desktop.title=lambda *args:'张小明'
-        app.st.book['张小明']['verified']=False
-        bar.insert('only ciphertext')
-        assert seen==[123]
-    finally:desktop.title,desktop.clipboard,desktop.paste,inputbar.notice=original
+        assert '加密复制' in bar.action['text']
+        bar.cancel()
+        capture.assert_not_called()
+        ocr.assert_not_called()
+    app.st.book['张小明']['verified']=False
     sample=core.State(peer.path.parent/'manual')
     pub=core.raw(sample.me)
     app.st.add('好友 A',core.encode(pub))
@@ -151,7 +136,7 @@ def chat_tests(app,peer,ok):
         except ValueError:continue
         raise AssertionError('invalid or duplicate entry')
     assert core.State(app.st.path.parent).book['好友 A']['card']==core.card(sample.me)
-    ok('automatic fill only in verified unchanged chat, raw public keys, duplicates')
+    ok('no implicit OCR, copy only, raw public keys, duplicates')
 def note_tests(app,ok):
     import notes
     phrase='个人备忘录互操作测试 · 2026 口令'
@@ -186,7 +171,7 @@ def result_tests(app,ok):
         bar.cancel()
         assert core.State(app.st.path.parent).last_recipient()=='好友 A'
         bar=inputbar.InputBar(app)
-        assert bar.name=='好友 A' and not bar.automatic and not app.st.book[bar.name]['verified']
+        assert bar.name=='好友 A' and not app.st.book[bar.name]['verified']
         bar.draft.insert('1.0','剪贴板失败后再复制')
         bar.send()
         box=bar.output
@@ -198,23 +183,15 @@ def result_tests(app,ok):
         assert box.copy() and clipboard==[box.token,box.token]
         assert core.State(app.st.path.parent).last_recipient()=='好友 A'
         bar=inputbar.InputBar(app)
-        assert bar.name=='好友 A' and not bar.automatic and '上次' in bar.hint['text']
+        assert bar.name=='好友 A' and '上次' in bar.hint['text']
         bar.cancel()
-        old=app.st.data['box']
-        app.st.data['box']=None
-        bar=inputbar.InputBar(app)
-        bar.h=1
-        bar.name=bar.token=None
-        bar.reading=True
-        bar.identified('其他未保存的姓名')
-        assert bar.name=='好友 A' and not bar.automatic and '不符' in bar.hint['text']
-        bar.reading=True
-        bar.identified('张小明')
-        assert bar.name=='张小明'
-        bar.close()
-        app.st.data['box']=old
+        from unittest.mock import patch
+        with patch.object(desktop,'input_anchor',return_value=desktop.input_anchor()):
+            bar=inputbar.InputBar(app,h=123)
+            assert bar.name=='好友 A' and '上次' in bar.hint['text']
+            bar.close()
     finally:app.copy,app.clipboard_matches=saved
-    ok('clipboard lock, mismatch, retry same ciphertext, previous contact and title precedence')
+    ok('clipboard lock, mismatch, retry same ciphertext, previous contact even in WeChat')
 
 def shortcut_tests(app,ok):
     import shortcuts as sc
@@ -227,12 +204,18 @@ def shortcut_tests(app,ok):
         def release(self,slot):del self.slots[slot]
         def close(self):assert not self.slots
     backend=Backend()
+    reserved=Backend()
+    reserved.slots[0]='Alt+W'
+    alternate=sc.Bindings(reserved,sc.DEFAULTS)
+    assert alternate.scan_fallback and alternate.action(alternate.live['Alt+Shift+W'])=='Q'
+    del reserved.slots[0]
+    alternate.close()
     assert app.shortcuts==sc.DEFAULTS
     app.bindings=sc.Bindings(backend,app.shortcuts)
     original=backend.slots.copy()
     old=app.st.path.read_bytes()
     for invalid in [dict(B='Ctrl+Alt+C'),dict(B='X'),dict(B='Ctrl+V'),
-                    dict(B='Ctrl+Shift+K',T='Alt+F8'),dict(S='Alt+F8')]:
+                    dict(B='Ctrl+Shift+K',Q='Alt+F8'),dict(S='Alt+F8')]:
         try:app.configure_keys(dict(sc.DEFAULTS,**invalid),False)
         except ValueError:pass
         else:raise AssertionError('invalid or unavailable shortcut accepted')
@@ -242,13 +225,18 @@ def shortcut_tests(app,ok):
     except OSError:pass
     else:raise AssertionError('save failure not reported')
     assert backend.slots==original and app.shortcuts==sc.DEFAULTS
-    legacy=dict(B='Ctrl+Alt+C',C='Ctrl+Alt+B',T=sc.OFF,S='Shift+Enter')
-    assert sc.load(dict(shortcuts=legacy))==dict(legacy,M=sc.DEFAULTS['M'])
-    legacy['T']='Ctrl+Alt+J'
-    assert sc.load(dict(shortcuts=legacy))==dict(legacy,M=sc.OFF)
-    swapped=dict(legacy,T=sc.OFF,M=sc.OFF)
+    assert sc.DEFAULTS['B']=='Ctrl+Alt+V' and sc.DEFAULTS['Q']=='Alt+W' and 'T' not in sc.GLOBAL
+    legacy=dict(B='Ctrl+Alt+B',C='Ctrl+Alt+C',T='Ctrl+Alt+T',S='Ctrl+Enter')
+    assert sc.load(dict(shortcuts=legacy))==sc.DEFAULTS
+    v14=dict(legacy,M='Ctrl+Alt+J',T='Alt+W')
+    assert sc.load(dict(shortcuts=v14))==sc.DEFAULTS
+    custom=dict(v14,C='Alt+W',B='Ctrl+Shift+K')
+    assert sc.load(dict(shortcuts=custom))==dict(sc.DEFAULTS,C='Alt+W',B='Ctrl+Shift+K',Q=sc.OFF)
+    conflict=dict(legacy,C='Ctrl+Alt+V')
+    assert sc.load(dict(shortcuts=conflict))['B']=='Ctrl+Alt+B'
+    swapped=dict(B='Ctrl+Alt+C',C='Ctrl+Alt+V',M=sc.OFF,Q=sc.OFF,S='Shift+Enter')
     app.configure_keys(swapped,False)
-    assert app.bindings.action(app.bindings.live['Ctrl+Alt+B'])=='C'
+    assert app.bindings.action(app.bindings.live['Ctrl+Alt+V'])=='C'
     assert set(backend.slots.values())=={swapped['B'],swapped['C']}
     stored=core.State(app.st.path.parent)
     assert sc.load(stored.data)==swapped and not stored.data['repeat_write']
@@ -432,6 +420,7 @@ def offline_tests(app,ok):
 
 def search_tests(state,ok):
     from contactlist import search
+    from recipient_scan import resolve,bounds
     state.book['张小明'].pop('email',None)
     assert search(state.book,'zxm')==['张小明']
     for value in ('abc','@example.com','me@site..com','a b@test.org'):
@@ -445,6 +434,17 @@ def search_tests(state,ok):
         assert search(book,query)==['张小明'] and core.match(query,book) is None
     assert not search(book,'不存在') and search(book,'')==['张小明']
     assert search(dict(book,张明={}),'张明')==['张明','张小明']
+    assert resolve('张 小 明',book)[1]=='张小明'
+    assert resolve('TEST ＠ example . com',book)[1]=='张小明'
+    assert resolve('test@example.com',dict(book,乙={'email':'TEST@example.com'}))[1] is None
+    for q in ('','张明','张小…','test@','test@examp1e.com','a\nb','zxm'):
+        assert resolve(q,book)[1] is None
+    assert bounds((-125,80),(-360,50))==(-360,50,235,30)
+    for pt in [(2,20),(125,500),(3510,60)]:
+        try:bounds((0,0),pt)
+        except ValueError:continue
+        raise AssertionError('invalid OCR region accepted')
+    ok('single-line selection, name/email resolution, negative coordinates and ambiguous matches')
     ok('manual fuzzy, pinyin, initials, email, legacy contacts and exact OCR isolation')
 
 def run():

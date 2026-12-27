@@ -1,7 +1,7 @@
 if __name__=='__main__':
     import multiprocessing
     multiprocessing.freeze_support()
-import sys,os,ctypes as c,threading,queue,time,asyncio,tempfile,json
+import sys,os,ctypes as c,threading,queue,time,tempfile,json
 from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox as mb
@@ -15,6 +15,7 @@ import shortcuts as sc
 from keyeditor import Editor
 from toolbar import Toolbar
 from contactlist import ContactList
+from recipient_scan import Selection
 from notewindow import NoteWindow
 from transferwindow import Transfer
 import notes
@@ -57,6 +58,8 @@ class App:
     def __init__(self,r,state,test=False):
         self.r=r;self.st=state;self.events=queue.Queue();self.tray=None
         self.shortcuts=sc.load(state.data);self.bindings=None;self.editor=None
+        state.data.pop('box',None)
+        if 'shortcuts' in state.data:state.data['shortcuts']=self.shortcuts.copy()
         self.writer=None;self.popup=None;self.busy=False;self.item=None;self.status='等待检查';self.page=''
         self.updater=network.UpdateTask(self.events)
         self.start_check=None
@@ -66,7 +69,7 @@ class App:
         network.blocked=bool(state.data.get('offline',False))
         self.offline=tk.BooleanVar(r,value=network.blocked)
         if network.blocked:self.status=network.OFFLINE
-        self.last=u.GetClipboardSequenceNumber();self.calibrating=False
+        self.last=u.GetClipboardSequenceNumber();self.scanning=False
         self.img=Image.open(HERE/'logo.png');self.icon=ImageTk.PhotoImage(self.img.resize((48,48),Image.Resampling.LANCZOS))
         r.iconbitmap(default=str(HERE/'logo.ico'));r.title('密笺 for Win');center(r,870,586);r.minsize(770,540)
         r.configure(bg=BG);r.protocol('WM_DELETE_WINDOW',self.minimize)
@@ -86,6 +89,7 @@ class App:
         self.main=frame(r);self.main.pack(fill='both',expand=True,padx=30,pady=25)
         if not test:
             self.bindings=sc.Bindings(sc.NativeWindow(self.events),self.shortcuts)
+            self.shortcuts=self.bindings.values.copy()
         self.memo=self.toolbar=self.result=None
         self.global_bar=tk.BooleanVar(r,value=state.data.get('global_bar',False))
         self.home()
@@ -140,10 +144,10 @@ class App:
                 else:
                     if kind=='settings':self.settings()
                     focus(self.r)
-            if kind=='identified':v[0].identified(v[1])
-            if kind=='hot' and not self.calibrating and not self.r.grab_current():
-                if self.writer and v!='B':continue
-                if v=='T':self.calibrate()
+            if kind=='scanned':v[0].complete(v[1])
+            if kind=='hot' and not self.scanning and not self.r.grab_current():
+                if self.writer and v not in ('B','Q'):continue
+                if v=='Q':self.scan_recipient()
                 if v=='B':self.quick()
                 if v=='C':self.decrypt()
                 if v=='M':self.toggle_global_bar()
@@ -159,7 +163,7 @@ class App:
                 self.updater.stop()
                 self.busy=False;self.status,self.item=result
                 manual,self.manual_update=self.manual_update,False
-                ready=not (self.r.grab_current() or self.writer or self.memo or self.calibrating
+                ready=not (self.r.grab_current() or self.writer or self.memo or self.scanning
                            or (self.result and self.result.winfo_exists()) or (self.popup and self.popup.winfo_exists()))
                 if self.item and not ready:self.status='新版已就绪。请先处理草稿或收发窗口，再点「安装并重启」。'
                 if self.page=='设置与更新':self.settings()
@@ -235,14 +239,15 @@ class App:
         p=self.panel()
         missing=self.bindings.missing() if self.bindings else []
         for key,title in sc.TITLES.items():
-            row=frame(p);row.pack(fill='x',pady=3)
-            text(row,title,16,True).pack(side='left',pady=3)
+            row=frame(p);row.pack(fill='x',pady=1)
+            text(row,title,16,True).pack(side='left',pady=2)
             label=self.key_label(key)+('  ·  已占用' if key in missing else '')
+            if key=='Q' and self.bindings and self.bindings.scan_fallback:label+='  ·  备用'
             badge=text(row,'   '+label+'   ',14,True,'#AD333B' if key in missing else BLUE,cursor='hand2')
             badge.configure(bg=LIGHT,pady=4);badge.pack(side='right')
             badge.bind('<Button-1>',lambda e:self.edit_shortcuts())
-        tip='点状态栏「••• → 框选微信姓名」' if 'T' in missing or self.shortcuts['T']==sc.OFF else '按 '+self.key_label('T')+' 框选微信顶部姓名'
-        text(p,('已记录姓名区域。重新设置请' if self.st.data['box'] else '首次在微信使用，请')+tip+'。',13,False,GRAY,wraplength=460).pack(fill='x',pady=(6,0))
+        tip='小栏「••• → 框选姓名或邮箱写信」' if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
+        text(p,'用 '+tip+' 临时选人。写信默认沿用上次联系人。',13,False,GRAY,wraplength=460).pack(fill='x',pady=(6,0))
         bar=frame(self.main);bar.pack(fill='x')
         for title,action in [('自定义快捷键',self.edit_shortcuts),('单机体验',self.demo)]:
             button(bar,title,action).pack(side='left',padx=(0,7))
@@ -284,7 +289,7 @@ class App:
             b.pack(side='left',padx=(0,8))
             if fn is change:verify=b
         contacts=ContactList(results,self.st.book,self.compose,refresh,selected)
-    def find_contact(self,done):
+    def find_contact(self,done,query='',scanned=False):
         w,p=self.dialog('搜索联系人',540,428)
         w.grab_set()
         def finish(name=None):
@@ -292,7 +297,9 @@ class App:
             done(name)
         w.bind('<Escape>',lambda e:finish())
         w.protocol('WM_DELETE_WINDOW',finish)
-        text(p,'按姓名、拼音、首字母或邮箱搜索',16,True).pack(fill='x',pady=(0,12))
+        title='按姓名、拼音、首字母或邮箱搜索'
+        if scanned:title='没有唯一匹配，请核对后选择' if query else '未识别到单行文字，请手动搜索'
+        text(p,title,16,True).pack(fill='x',pady=(0,12))
         row=frame(p);row.pack(side='bottom',fill='x')
         confirm=button(row,'选择联系人',lambda:contacts.accept(),True)
         confirm.pack(side='right')
@@ -302,6 +309,10 @@ class App:
             confirm.config(state='normal' if name else 'disabled')
             info.config(text='双击或按回车选择' if name else '没有匹配的联系人')
         contacts=ContactList(p,self.st.book,finish,refresh,rows=9)
+        if query:
+            contacts.query.set(query)
+            contacts.entry.selection_range(0,'end')
+            contacts.entry.icursor('end')
     def dialog(self,title,width,height):
         w=tk.Toplevel(self.r);w.title(title);w.configure(bg=WHITE);center(w,width,height)
         w.resizable(False,False);w.bind('<Escape>',lambda e:w.destroy())
@@ -315,7 +326,7 @@ class App:
             elif name:self.contacts(name)
         w.bind('<Escape>',lambda e:finish())
         w.protocol('WM_DELETE_WINDOW',finish)
-        text(p,'姓名或备注（微信请填聊天顶部的完整名称）',15,True).pack(fill='x')
+        text(p,'姓名或备注（框选时请使用相同的完整名称）',15,True).pack(fill='x')
         name=field(p);name.focus_set()
         text(p,'电子邮箱（选填，仅用于查找联系人）',15,True).pack(fill='x')
         email=tk.Entry(p,font=(FONT,-16),bg=BG,fg=INK,bd=0,insertbackground=BLUE)
@@ -422,41 +433,19 @@ class App:
                 return
             w.destroy();self.contacts(name)
         button(p,'检查新名片',save,True).pack(anchor='e',pady=12)
-    def calibrate(self):
-        if self.toolbar:self.toolbar.hide()
-        h=d.foreground()
-        if not h:return mb.showinfo('设置识别区域','请在微信聊天窗口使用状态栏或框选快捷键。')
-        x,y,width,height,dpi=d.frame(h)
-        height=min(height,round(165*dpi/96))
-        w=tk.Toplevel(self.r);w.overrideredirect(True);w.attributes('-topmost',True);w.attributes('-alpha',.39)
-        w.geometry(f'{width}x{height}+0+0')
-        area=tk.Canvas(w,bg='#14218A',highlightthickness=0,cursor='crosshair');area.pack(fill='both',expand=True)
-        w.update_idletasks()
-        u.SetWindowPos(u.GetAncestor(w.winfo_id(),2),-1,x,y,width,height,0x40)
-        area.create_text(width//2,height-17,text='框住微信顶部姓名这一行，给长名字留白   ·   Esc 取消',fill='white',font=(FONT,-17,'bold'))
-        self.calibrating=True
-        point=[]
-        def close():
-            w.destroy();self.calibrating=False;u.SetForegroundWindow(h)
-        def draw(e):
-            if point:
-                area.delete('roi');area.create_rectangle(*point,e.x,e.y,outline='white',width=3,tags='roi')
-        def finish(e):
-            if not point:return
-            a,b=point;rect=[max(0,min(a,e.x)),max(0,min(b,e.y)),min(width,max(a,e.x)),min(height,max(b,e.y)),dpi]
-            close()
-            if rect[2]-rect[0]<12 or rect[3]-rect[1]<10:return
-            def inspect():
-                try:
-                    s=d.title(h,rect)
-                    if mb.askyesno('确认标题区域','识别到「'+s+'」。这是微信顶部的完整姓名吗？\n确认后只保存区域坐标。'):
-                        self.st.data['box']=rect;self.st.save()
-                        if self.page=='收发首页':self.home()
-                except Exception as err:mb.showwarning('未保存区域',str(err))
-            self.r.after(290,inspect)
-        area.bind('<ButtonPress-1>',lambda e:point.extend([e.x,e.y]))
-        area.bind('<B1-Motion>',draw);area.bind('<ButtonRelease-1>',finish)
-        w.bind('<Escape>',lambda e:close());w.focus_force();w.grab_set()
+    def scan_recipient(self):
+        if self.scanning or self.r.grab_current() or self.memo:return
+        if not self.st.book:
+            mb.showinfo('通讯录为空','请先在通讯录添加联系人和公钥。邮箱可选填。',parent=self.r)
+            return
+        if self.writer:
+            self.writer.input_bar.open_picker(lambda done:Selection(self,done))
+            return
+        def compose(name):
+            if name:
+                if self.popup and self.popup.winfo_exists():self.popup.destroy()
+                self.compose(name)
+        Selection(self,compose)
     def quick(self):
         if self.toolbar:self.toolbar.hide()
         if self.writer and self.writer.winfo_exists():
@@ -586,7 +575,7 @@ class App:
         if self.page=='设置与更新':self.settings()
     def install(self):
         if network.blocked or self.offline.get() or not self.item:return
-        if self.memo or self.writer or self.r.grab_current() or self.calibrating:
+        if self.memo or self.writer or self.r.grab_current() or self.scanning:
             mb.showinfo('请先完成写信','更新会重启密笺，请先处理草稿并关闭对话框。');return
         if self.result and self.result.winfo_exists():
             mb.showinfo('请先保存密文','请先保存密文，关闭密文窗口后再更新。');return

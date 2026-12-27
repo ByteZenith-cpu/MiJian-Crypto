@@ -1,11 +1,10 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
-import asyncio,threading
 import tkinter as tk
 from PIL import ImageTk,Image
 import desktop as d
 import shortcuts as sc
 from cipherbox import CipherBox
-from core import match,seal,card,need
+from core import seal,card,need
 
 BLUE='#272CC4'
 INK='#131C40'
@@ -78,28 +77,29 @@ class InputBar:
         self.app,self.h=app,h
         app.clear_result()
         self.name=self.token=None
-        self.automatic=False
         self.identity=card(app.st.me)
         self.timer=None
         self.lost_focus=False
-        self.reading=self.closed=False
+        self.closed=False
         self.win,head=surface(app,d.input_anchor(h))
         w=self.win
         app.writer=w
+        w.input_bar=self
         app.submit=self.send
         close=label(head,'×',19,GRAY,cursor='hand2')
         close.pack(side='right',padx=(10,0))
         close.bind('<Button-1>',self.cancel)
-        self.pick=tk.Menubutton(head,text='正在识别… ▾',bg=WHITE,fg=INK,activebackground='#EDF0FF',
+        self.pick=tk.Menubutton(head,text='选联系人 ▾',bg=WHITE,fg=INK,activebackground='#EDF0FF',
                                 font=(FONT,-14,'bold'),relief='flat',padx=3,pady=0,cursor='hand2',
                                 wraplength=150,justify='left')
         self.pick.pack(side='left')
         self.menu=menu=tk.Menu(self.pick,tearoff=False,font=(FONT,-14))
         menu.add_command(label='搜索联系人…',command=lambda:w.after_idle(self.search))
+        menu.add_command(label='框选姓名或邮箱',command=lambda:w.after_idle(app.scan_recipient))
         menu.add_command(label='＋ 添加联系人',command=lambda:w.after_idle(self.add))
         menu.add_separator()
         for person in sorted(app.st.book)[:12]:
-            menu.add_command(label=person,command=lambda n=person:self.select(n,False))
+            menu.add_command(label=person,command=lambda n=person:self.select(n))
         self.pick.configure(menu=menu)
         self.draft=tk.Text(w,font=(FONT,-18),width=42,height=1,wrap='char',bd=0,relief='flat',
                            padx=10,pady=8,insertbackground=BLUE,insertwidth=2,bg='#F0F3FF',
@@ -124,8 +124,7 @@ class InputBar:
         for event in ('<<Copy>>','<<Cut>>'):
             t.bind(event,lambda e:'break')
         self.reset_timer()
-        if name:self.select(name,False)
-        elif h:self.identify()
+        if name:self.select(name)
         else:self.fallback('请选择收件人')
         reveal(w,t)
         w.after(300,self.check_focus)
@@ -152,60 +151,28 @@ class InputBar:
         if self.timer:self.win.after_cancel(self.timer)
         self.timer=self.win.after(180000,self.close)
 
-    def identify(self):
-        # Capture before taking focus, then run OCR without blocking composition.
-        region=self.app.st.data['box']
-        if not region:
-            self.fallback('请在状态栏框选姓名' if self.app.shortcuts['T']==sc.OFF else '按 '+self.app.key_label('T')+' 框选姓名')
-            return
-        try:image=d.capture(self.h,region)
-        except Exception:
-            self.fallback('标题不可用，请手选联系人')
-            return
-        self.reading=True
-        def work():
-            try:title=asyncio.run(d.recognize(image))
-            except Exception:title=''
-            self.app.events.put(('identified',(self,title)))
-        threading.Thread(target=work,daemon=True).start()
-
-    def identified(self,title):
-        if self.closed or not self.reading:return
-        self.reading=False
-        name=match(title,self.app.st.book)
-        if name:self.select(name,True)
-        elif not title:self.fallback('未识别，请手选联系人')
-        else:self.fallback('未匹配，请手选联系人',mismatch=True)
-
-    def fallback(self,reason,mismatch=False):
+    def fallback(self,reason):
         name=self.app.st.last_recipient()
         if not name:return self.no_match(reason)
-        self.select(name,False)
-        suffix='' if self.app.st.book[name]['verified'] else ' · 安全码未核对'
-        if mismatch:self.hint.config(text='上次联系人 · 微信姓名不符，请确认',fg=RED)
-        else:self.hint.config(text='上次联系人'+suffix,fg='#96521B')
-        if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
+        self.select(name,previous=True)
 
     def no_match(self,reason):
         self.name=self.token=None
-        self.automatic=False
         self.action.config(state='disabled')
         self.pick.config(text='选联系人 ▾')
         self.hint.config(text=reason,fg=RED)
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
 
-    def select(self,name,recognized):
-        self.reading=False
+    def select(self,name,previous=False):
         dest=self.app.st.book[name]
         self.name,self.token=name,dest['card']
-        self.automatic=bool(recognized and self.h and dest['verified'])
         self.pick.config(text=name+' ▾')
-        status='已核对' if self.automatic else ('手选 · 已核对' if dest['verified'] else '未核对 · 可加密')
+        status=('上次联系人' if previous else '已选联系人')+(' · 已核对' if dest['verified'] else ' · 未核对')
         self.hint.config(text=status,fg=GRAY if dest['verified'] else '#96521B')
-        if not recognized:
+        if not previous:
             try:self.app.st.remember(self.token)
             except OSError:self.hint.config(text='本次可用，未能记住联系人',fg=RED)
-        self.action.config(text=('加密填入' if self.automatic else '加密复制')+self.key_hint)
+        self.action.config(text='加密复制'+self.key_hint)
         self.validate()
         if self.win.winfo_viewable():
             d.position_bar(self.win,self.win.anchor)
@@ -246,17 +213,17 @@ class InputBar:
         self.open_picker(self.app.add,True)
 
     def open_picker(self,dialog,adding=False):
-        self.reading=False
+        self.reset_timer()
         self.win.withdraw()
         def resume(name):
             if self.closed:return
             if name:
                 if adding and len(self.app.st.book)<=12:
-                    self.menu.add_command(label=name,command=lambda:self.select(name,False))
-                self.select(name,False)
+                    self.menu.add_command(label=name,command=lambda:self.select(name))
+                self.select(name)
             elif not self.token:self.no_match('请选择收件人')
             self.lost_focus=False
-            self.win.after(60,lambda:reveal(self.win,self.draft))
+            self.win.after(60,lambda:None if self.closed else reveal(self.win,self.draft))
         dialog(done=resume)
 
     def close(self):
@@ -299,20 +266,5 @@ class InputBar:
         w.deiconify()
         copied=self.output.copy()
         if self.h:d.u.SetForegroundWindow(d.w.HWND(self.h))
-        if copied and self.automatic and peer.get('verified'):
-            w.after(300,lambda:self.insert(encrypted))
-        elif copied:self.output.status.config(text='已复制密文，请手动粘贴')
+        if copied:self.output.status.config(text='已复制密文，请手动粘贴')
         return 'break'
-
-    def insert(self,encrypted):
-        try:
-            st=self.app.st
-            peer=st.book.get(self.name,{})
-            need(not self.app.writer and card(st.me)==self.identity)
-            need(peer.get('card')==self.token and peer.get('verified'))
-            need(match(d.title(self.h,st.data['box']),st.book)==self.name)
-            need(d.clipboard()==encrypted)
-            d.paste(self.h)
-            if hasattr(self,'output'):self.output.status.config(text='已尝试填入，请检查微信')
-        except Exception:
-            if hasattr(self,'output'):self.output.status.config(text='未填入，请核对会话并手动复制',fg=RED)
