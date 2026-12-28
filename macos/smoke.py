@@ -30,6 +30,18 @@ with tempfile.TemporaryDirectory() as folder:
     app=App(r,a)
     for f in [app.home,app.contacts,app.mycard,app.settings,app.home]:
         f();r.update()
+    import time
+    form=keyshare.Directory(app,False)
+    email='test@example.org'
+    form.address_text.set(email)
+    expiry=int(time.time())+2*86400
+    form.result('confirm',email,'publish',dict(action='publish',expiry=expiry))
+    form.close()
+    form=keyshare.Directory(app,False)
+    assert form.address()==email and form.record['text']
+    form.result('confirm',email,'revoke',dict(action='revoke',expiry=0))
+    assert not form.record['text']
+    form.close()
     app.compose('小明');r.update();app.writer.input_bar.close()
     app.demo();r.update()
     app.close()
