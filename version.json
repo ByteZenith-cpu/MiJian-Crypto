@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.4.3",
-  "size": 24497248,
+  "version": "1.5.0",
+  "size": 24513765,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "dbd22413bdd158ff107581100e735e1d84cc0f578092f12d52ba5649bfbf49ab",
-  "setup_sha256": "9e70a2dd7bba21d059778a3997003778e3c5d4817d9b6bc73aa7d5c3b53f66b4",
-  "notes": "新增英文界面。在设置与更新 → Language 切换语言。Choose English in Settings → Language."
+  "sha256": "d5d1ab317606b9f3ca3f56887eedcd911bb53a32ab75fca644af79dd21991d04",
+  "setup_sha256": "6cc5f6485ee0cc45d64487a25e6cc7f9a1f388ee1d33dec26d18570f78205e42",
+  "notes": "新增邮箱验证、30 天公钥分享及精确查找。Email key directory with 30-day listings."
 }
