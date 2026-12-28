@@ -8,7 +8,7 @@ from core import need, ROOT, protect
 import network
 from version import VERSION
 from trust import VERIFY_KEY
-REPO='ByteZenith-cpu/MiJian-for-Win'
+REPO='ByteZenith-cpu/MiJian-Crypto'
 BASE='https://raw.githubusercontent.com/'+REPO+'/windows-beta/'
 def require_online():
     need(not network.blocked,tr(network.OFFLINE))

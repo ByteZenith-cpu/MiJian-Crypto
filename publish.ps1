@@ -5,7 +5,7 @@ try {
  if (!(Test-Path -LiteralPath $env:MJ_SIGNING_KEY)) {throw 'Set MJ_SIGNING_KEY first'}
  $channel=Join-Path $PSScriptRoot ('build/channel-'+[guid]::NewGuid().ToString('N'))
  $url=git remote get-url origin
- if($url -ne 'https://github.com/ByteZenith-cpu/MiJian-for-Win.git'){throw 'Unexpected origin'}
+ if($url -ne 'https://github.com/ByteZenith-cpu/MiJian-Crypto.git'){throw 'Unexpected origin'}
  git clone --single-branch --branch windows-beta --depth 1 $url $channel
  if($LASTEXITCODE){throw 'Could not fetch channel'}
  $previous=(Get-Content (Join-Path $channel version.json) -Raw -Encoding UTF8 | ConvertFrom-Json).version

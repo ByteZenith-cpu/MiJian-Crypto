@@ -2,7 +2,7 @@
 
 <img src="logo.png" width="96" alt="密笺">
 
-# 密笺 for Win · 微信聊天加密工具
+# 密笺 MiJian-Crypto · 微信聊天加密工具
 
 **在密笺里写原文，在微信里发密文。好友复制后，点「读信」就能解密。**
 
@@ -12,9 +12,9 @@ Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
-[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases)
+[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases)
 
-第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues/1) · 1 分 38 秒 · 中英字幕
+第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues/1) · 1 分 38 秒 · 中英字幕
 
 </div>
 
@@ -43,7 +43,7 @@ Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 | 给好友发一条加密消息 | 双方互换名片，点「写信」。密文以 `MJA1.` 开头 |
 | 在邮件或其他聊天软件里用密笺 | 按 Ctrl + Alt + J 打开加密栏，手选联系人，把密文粘贴到正文 |
 | 在共享备忘录里保存自己的文字 | 点「给自己」，设置专用长口令。密文以 `MJN1.` 开头 |
-| 在另一台设备读自己的备忘录 | 在密笺中点「读信」，或用浏览器[在线读信](https://mijian.fun/read/) · [下载离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html) |
+| 在另一台设备读自己的备忘录 | 在密笺中点「读信」，或用浏览器[在线读信](https://mijian.fun/read/) · [下载离线阅读页](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Reader.html) |
 | 换电脑，沿用原来的好友名片 | 在「我的名片」中打开[密钥迁移](GUIDE.md#换电脑时迁移密钥) |
 
 ## 用二维码交换名片
@@ -64,7 +64,7 @@ Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 
 ## 第一次给微信好友发加密消息
 
-**想自己先试试？** [下载安装程序](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)，双击安装并打开，点「单机体验」就能试读一条示例消息。
+**想自己先试试？** [下载安装程序](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)，双击安装并打开，点「单机体验」就能试读一条示例消息。
 
 ### 1. 互换名片，确认是本人
 
@@ -109,7 +109,7 @@ Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 点「给自己」，写下正文，设置一个至少 15 个字符的专用长口令。把完整的 `MJN1.` 密文粘贴到备忘录。
 
 - **手机或电脑浏览器**：打开[在线读信](https://mijian.fun/read/)，确认地址是 `https://mijian.fun/read/`，粘贴完整密文，输入原口令，点「解密阅读」。页面在浏览器本地解密，加载后可断网使用。
-- **离线阅读**：下载[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html)，在支持 Web Crypto 的浏览器中打开。
+- **离线阅读**：下载[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Reader.html)，在支持 Web Crypto 的浏览器中打开。
 - **Windows 客户端**：复制完整密文，点「读信」，输入原口令。
 
 两种网页阅读方式都只支持「给自己」生成的 `MJN1.` 备忘录。好友消息请用密笺客户端读取。**网页无需私钥或密钥迁移码，请勿输入。**
@@ -183,11 +183,11 @@ Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 4. **多种加密模式**　保留简单易用的默认设置，为有更高保密需求的用户提供可选的高安全模式，并说明各模式的适用场景。
 5. **提高 OCR 识别准确率**　改善中文备注、中英文混排和不同显示缩放下的姓名识别，减少手动选择联系人的次数。
 
-最希望先用上哪一项？欢迎在 [Issues](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues) 里告诉我们。
+最希望先用上哪一项？欢迎在 [Issues](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues) 里告诉我们。
 
 ## 开源与反馈
 
-密笺自有代码采用 [MIT 许可证](LICENSE)。欢迎[提交问题或建议](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues)，请用虚构消息复现问题，勿上传真实聊天内容、账户文件或私钥。
+密笺自有代码采用 [MIT 许可证](LICENSE)。欢迎[提交问题或建议](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues)，请用虚构消息复现问题，勿上传真实聊天内容、账户文件或私钥。
 
 ### 给我发加密邮件
 

@@ -2,7 +2,7 @@
 
 ## 安装
 
-下载 [MiJian-Setup.exe](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)。下载和检查更新均无需登录。
+下载 [MiJian-Setup.exe](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)。下载和检查更新均无需登录。
 
 使用 Windows 10 或 11 的 64 位电脑，双击安装程序，按需保留「在桌面创建快捷方式」，点击「安装并打开」。无需管理员权限。程序默认安装到当前用户的 `%LOCALAPPDATA%\Programs\MiJian`。此测试包没有 Windows Authenticode 发布者证书。若出现未知发布者提示，请先核实来源与签名清单，不要关闭系统安全防护。
 
@@ -101,7 +101,7 @@
 2. 输入两次相同的专用口令，可用中文，长度为 15 至 256 个字符。建议用密码管理器生成并单独保存长随机口令。任何同时拿到口令和密文的人都能阅读。
 3. 点「加密并复制」，只把 `MJN1.` 开头的完整密文粘贴到备忘录。切勿把口令和密文存在同一个地方。公共存储里的密文可能被他人复制、删除或替换，请保留备份。
 4. **另一台 Windows 电脑**使用密笺 1.3 或更高版本，复制完整密文，点「读信」或「读剪贴板」，输入原口令。无需导入好友通信密钥。
-5. **其他设备**可从官方发行页下载 [MiJian-Reader.html](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html)，在支持本地 HTML 和 Web Crypto 的浏览器中打开，可断网操作。只在可信设备、可信文件中输入口令。某些手机的文件预览不运行脚本，可改用支持的浏览器或 Windows 版。该阅读页只读 `MJN1.` 备忘录。
+5. **其他设备**可从官方发行页下载 [MiJian-Reader.html](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Reader.html)，在支持本地 HTML 和 Web Crypto 的浏览器中打开，可断网操作。只在可信设备、可信文件中输入口令。某些手机的文件预览不运行脚本，可改用支持的浏览器或 Windows 版。该阅读页只读 `MJN1.` 备忘录。
 6. 解密后 60 秒自动隐藏。删除原件前，请在另一台设备试读。**丢失口令无法恢复，重置或迁移好友密钥也无济于事。**
 
 ## 换电脑时迁移密钥
@@ -148,7 +148,7 @@
 
 - 右键托盘图标，选「设置与更新」。点「检查并更新」后，发现新版会显示下载进度，验签成功后自动安装并重启密笺。收发窗口或对话框未关时会先保留更新包，请处理完当前内容后点「安装并重启」。
 - 启动时的后台检查默认先提示。若进度已显示，可点「有新版时自动安装并重启」，只对本次生效。遇到连接异常会尝试备用下载地址。连续 45 秒没有进度会停止等待，也可随时点「取消更新」后重试。
-- 从 1.4.0 或更早版本升级时仍使用旧的更新流程。若一直停在「正在检查」，可从旧版主界面左侧点「退出密笺」，再运行[新版安装包](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)。
+- 从 1.4.0 或更早版本升级时仍使用旧的更新流程。若一直停在「正在检查」，可从旧版主界面左侧点「退出密笺」，再运行[新版安装包](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)。
 - OCR 报错时，在 Windows 语言设置中检查简体中文的光学字符识别组件。请只框选一行完整文字，避免头像、按钮、表情和其他行。可以随时在「通讯录」选择收件人手动写信。快捷键被其他软件占用时首页会显示提示。
 - 在 Windows「设置 → 应用 → 已安装的应用」中卸载。卸载保留本机账号和通讯录。数据文件位于 `%LOCALAPPDATA%\MiJian\account.dpapi`，绑定当前 Windows 用户，单独复制它不等于可迁移备份。不要删除，丢失后可能无法解密旧消息。
 - 此版不防恶意输入法、同一用户下的恶意程序、屏幕截图、重放或长期私钥泄露。不提供匿名、群聊、前向保密或历史消息恢复。
