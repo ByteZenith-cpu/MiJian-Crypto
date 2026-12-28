@@ -8,7 +8,7 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.5.2 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 Beta 1 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.5.2 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -22,7 +22,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 ## Mac 版下载与反馈
 
-[密笺 for Mac 1.5.2 Beta 1 发行说明与校验值](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/tag/mac-v1.5.2-beta.1) · [安装说明](macos/README.md) · [Intel 专用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-x86_64.dmg)
+[密笺 for Mac 1.5.2 发行说明与校验值](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/tag/mac-v1.5.2-beta.1) · [安装说明](macos/README.md) · [Intel 专用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-x86_64.dmg)
 
 推荐下载页面顶部的通用 DMG。打开后将密笺拖入「应用程序」文件夹。此版本尚未通过 Apple 公证，macOS 可能阻止打开。
 
