@@ -12,7 +12,7 @@ Windows 10 / 11 x64　·　1.5.0 公开测试版　·　MIT 开源
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
-[官网 mijian.fun](https://mijian.fun/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases)
+[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases)
 
 第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-for-Win/issues/1) · 1 分 38 秒 · 中英字幕
 
@@ -51,6 +51,8 @@ Windows 10 / 11 x64　·　1.5.0 公开测试版　·　MIT 开源
 1. 在「我的名片 → 在线分享公钥」填写邮箱，获取验证码并验证发布。没收到邮件时请检查**垃圾邮件**。发布后，知道完整邮箱的人可在 30 天内查到你的公钥。
 2. 好友在「通讯录 → 邮箱查找」输入你的完整邮箱，点「查找并保存」。新联系人自动保存在本机，标记为「未核对」。重复公钥不会重复添加，同邮箱换钥不会自动覆盖。建议通过电话或当面核对安全码。
 3. 想提前下架，在「在线分享公钥」点「撤回公钥」，用新验证码确认。撤回和到期都不会删除别人已保存的副本。
+
+**也可以用浏览器[在线查询公钥](https://mijian.fun/key/)**。输入好友发布公钥时使用的完整邮箱，完成 Cloudflare 人机验证后点击「查询公钥」。你可以复制公钥或下载名片，查看安全码和到期时间。网页不会自动写入本机通讯录。要在密笺里使用，请打开「通讯录 → 添加联系人」，粘贴公钥并保存。
 
 每个邮箱 24 小时内最多申请 5 次验证码，发布、续期和撤回共用，间隔至少 60 秒。验证码 10 分钟内有效。Cloudflare 处理目录请求，Brevo 负责发送验证邮件。私钥和聊天内容留在本机。也可以继续手动交换名片。[目录部署与隐私说明](directory/部署指南.md)
 
