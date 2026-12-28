@@ -5,8 +5,13 @@ from pathlib import Path
 from Crypto.Protocol import HPKE,DH
 from Crypto.PublicKey import ECC
 
-ROOT=Path(os.environ['LOCALAPPDATA'])/'MiJian'
+import sys
+MAC=sys.platform=='darwin'
+ROOT=Path.home()/'Library/Application Support/MiJian' if MAC else Path(os.environ['LOCALAPPDATA'])/'MiJian'
 def protect(data,unlock=False):
+    if MAC:
+        from mac_store import protect as mac_protect
+        return mac_protect(data,unlock)
     class Blob(C.Structure):
         _fields_=[('size',C.c_ulong),('buf',C.c_void_p)]
     data=C.create_string_buffer(data)
@@ -77,7 +82,7 @@ def match(s,book):
 class State:
     def __init__(self,root=ROOT):
         root.mkdir(exist_ok=True,parents=True)
-        self.path=root/'account.dpapi'
+        self.path=root/('account.macos' if MAC else 'account.dpapi')
         if self.path.exists():
             self.data=json.loads(protect(self.path.read_bytes(),True))
         else:

@@ -1,7 +1,9 @@
 """Show a selectable copy of each sealed message, even when clipboard access fails."""
 from i18n import tr
 import tkinter as tk
-import desktop as d
+import sys
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 
 BLUE='#272CC4'
 FONT='Microsoft YaHei UI'

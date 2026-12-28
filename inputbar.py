@@ -2,7 +2,9 @@
 from i18n import tr
 import tkinter as tk
 from PIL import ImageTk,Image
-import desktop as d
+import sys
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 import shortcuts as sc
 from cipherbox import CipherBox
 from core import seal,card,need
@@ -12,7 +14,7 @@ INK='#131C40'
 GRAY='#566280'
 RED='#A62C3A'
 WHITE='#FFFFFF'
-FONT='Microsoft YaHei UI'
+FONT='PingFang SC' if sys.platform=='darwin' else 'Microsoft YaHei UI'
 
 def label(parent,title,size=13,fg=GRAY,bold=False,**kw):
     return tk.Label(parent,text=title,font=(FONT,-size,'bold' if bold else 'normal'),
@@ -21,7 +23,8 @@ def label(parent,title,size=13,fg=GRAY,bold=False,**kw):
 def surface(app,anchor):
     w=tk.Toplevel(app.r,bg=WHITE,highlightbackground='#AFB8E8',highlightcolor=BLUE,highlightthickness=1)
     w.withdraw()
-    w.overrideredirect(True)
+    if sys.platform!="darwin":w.overrideredirect(True)
+    else:w.title(tr("密笺"))
     w.attributes('-topmost',True)
     head=tk.Frame(w,bg=WHITE)
     head.pack(fill='x',padx=12,pady=(8,5))
@@ -36,18 +39,21 @@ def reveal(w,target):
     w.deiconify()
     w.update_idletasks()
     w.lift()
-    d.u.SetForegroundWindow(d.w.HWND(d.u.GetAncestor(w.winfo_id(),2)))
+    if sys.platform=="darwin":d.activate()
+    else:d.u.SetForegroundWindow(d.w.HWND(d.u.GetAncestor(w.winfo_id(),2)))
     target.focus_force()
 
 def notice(app,message,anchor):
     w=tk.Toplevel(app.r,bg=INK)
     w.withdraw()
-    w.overrideredirect(True)
+    if sys.platform!="darwin":w.overrideredirect(True)
+    else:w.title(tr("密笺"))
     w.attributes('-topmost',True)
     tk.Label(w,text=tr('密笺    ')+message,bg=INK,fg=WHITE,font=(FONT,-14),padx=14,pady=9).pack()
     d.position_bar(w,anchor)
-    hwnd=d.w.HWND(d.u.GetAncestor(w.winfo_id(),2))
-    d.u.SetWindowLongW(hwnd,-20,d.u.GetWindowLongW(hwnd,-20)|0x08000000)
+    if sys.platform!="darwin":
+        hwnd=d.w.HWND(d.u.GetAncestor(w.winfo_id(),2))
+        d.u.SetWindowLongW(hwnd,-20,d.u.GetWindowLongW(hwnd,-20)|0x08000000)
     w.deiconify()
     w.after(2200,w.destroy)
     return w
@@ -83,6 +89,7 @@ class InputBar:
         self.lost_focus=False
         self.closed=False
         self.win,head=surface(app,d.input_anchor(h))
+        self.win.protocol("WM_DELETE_WINDOW",self.cancel)
         w=self.win
         app.writer=w
         w.input_bar=self
@@ -236,7 +243,9 @@ class InputBar:
 
     def cancel(self,event=None):
         self.close()
-        if self.h:d.u.SetForegroundWindow(d.w.HWND(self.h))
+        if self.h:
+            if sys.platform=="darwin":d.restore(self.h)
+            else:d.u.SetForegroundWindow(d.w.HWND(self.h))
         return 'break'
 
     def send(self,event=None):
@@ -266,6 +275,8 @@ class InputBar:
         d.position_bar(w,anchor)
         w.deiconify()
         copied=self.output.copy()
-        if self.h:d.u.SetForegroundWindow(d.w.HWND(self.h))
+        if self.h:
+            if sys.platform=="darwin":d.restore(self.h)
+            else:d.u.SetForegroundWindow(d.w.HWND(self.h))
         if copied:self.output.status.config(text=tr('已复制密文，请手动粘贴'))
         return 'break'

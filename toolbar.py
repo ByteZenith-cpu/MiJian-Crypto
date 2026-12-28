@@ -2,7 +2,9 @@
 from i18n import tr
 import tkinter as tk
 from PIL import Image, ImageTk
-import desktop as d
+import sys
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 from inputbar import BLUE,INK,WHITE,FONT
 
 def toolbar_position(box,offset):
@@ -45,6 +47,9 @@ class Toolbar:
         canvas.bind('<ButtonRelease-1>',self.release)
         canvas.bind('<Button-3>',self.menu)
         w.update_idletasks()
+        if sys.platform=="darwin":
+            app.r.after(200,self.poll)
+            return
         self.hwnd=d.w.HWND(d.u.GetAncestor(w.winfo_id(),2))
         style=d.u.GetWindowLongW(self.hwnd,-20)
         d.u.SetWindowLongW(self.hwnd,-20,style|0x08000080) # WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
@@ -91,7 +96,7 @@ class Toolbar:
         self.target,self.point=h,pt
         self.win.geometry('202x42+%d+%d'%pt)
         if not self.win.winfo_viewable():self.win.deiconify()
-        d.u.SetWindowPos(self.hwnd,-1,*pt,202,42,0x10)
+        if sys.platform!="darwin":d.u.SetWindowPos(self.hwnd,-1,*pt,202,42,0x10)
 
     def hover(self,e):
         x=e.x if e else -100
@@ -106,7 +111,7 @@ class Toolbar:
         elif e.x<153:
             h=self.target
             # Never route a click to a different session after switching windows.
-            if d.foreground()!=h:return
+            if sys.platform!="darwin" and d.foreground()!=h:return
             self.hide()
             if e.x<96:self.app.write_to(h)
             else:self.app.decrypt()

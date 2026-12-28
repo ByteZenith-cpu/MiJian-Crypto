@@ -18,6 +18,10 @@ class NoRedirect(HTTPRedirectHandler):
 
 def request(path,data):
     if network.blocked:raise PermissionError()
+    import sys
+    if sys.platform=='darwin':
+        import os,certifi
+        os.environ['SSL_CERT_FILE']=certifi.where()
     req=Request(URL+path,json.dumps(data).encode(),{'Content-Type':'application/json','User-Agent':'MiJian/'+VERSION})
     try:response=build_opener(NoRedirect()).open(req,timeout=12)
     except HTTPError as err:response=err

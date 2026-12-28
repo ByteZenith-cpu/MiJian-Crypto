@@ -13,7 +13,8 @@ KEYS={key:ord(key) for key in string.ascii_uppercase+string.digits}
 KEYS.update({'F'+str(i):111+i for i in range(1,12)})
 KEYS['Enter']=13
 OFF='关闭'
-u=c.windll.user32
+import sys
+u=None if sys.platform=="darwin" else c.windll.user32
 
 def split(value):
     mods,_,key=value.rpartition('+')
@@ -67,6 +68,11 @@ def load(data):
     return values.copy()
 
 def event_value(event):
+    if sys.platform=='darwin':
+        key={'Return':'Enter','KP_Enter':'Enter'}.get(event.keysym,event.keysym.upper())
+        if key not in KEYS:return None
+        mask=(2 if event.state&4 else 0)|(4 if event.state&1 else 0)|(1 if event.state&16 else 0)
+        return combine(next(k for k,v in MODS.items() if v==mask),key)
     # Tk on Windows provides the virtual key code and the modifier state.
     key=next((key for key,vk in KEYS.items() if vk==event.keycode),None)
     if key is None:return None
@@ -104,6 +110,9 @@ class NativeWindow:
             u.SetWindowLongPtrW(self.handle,-4,c.c_void_p(self.old))
             u.DestroyWindow(self.handle)
             self.handle=None
+
+if sys.platform=='darwin':
+    from mac_native import NativeWindow
 
 class Bindings:
     """Stage new combinations before releasing any of the working shortcuts."""

@@ -8,7 +8,9 @@ import threading
 import tkinter as tk
 from PIL import Image
 from core import match,need,norm
-import desktop as d
+import sys
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 
 def resolve(text,book):
     """Only a unique full name or email may become a manual-copy recipient."""
@@ -29,6 +31,9 @@ def bounds(a,b):
 def capture_line(rect):
     """Copy only the selected pixels into a top-down 32-bit DIB."""
     x,y,width,height=rect
+    if sys.platform=='darwin':
+        from PIL import ImageGrab
+        return ImageGrab.grab(bbox=(x,y,x+width,y+height))
     user,gdi=c.WinDLL('user32'),c.WinDLL('gdi32')
     user.GetDC.restype=gdi.CreateCompatibleDC.restype=w.HDC
     gdi.CreateDIBSection.restype=gdi.SelectObject.restype=w.HANDLE
@@ -66,7 +71,7 @@ class Selection:
         win.overrideredirect(True)
         win.attributes('-topmost',True)
         win.attributes('-alpha',.32)
-        left,top,width,height=[d.u.GetSystemMetrics(i) for i in (76,77,78,79)]
+        left,top,width,height=(0,0,win.winfo_screenwidth(),win.winfo_screenheight()) if sys.platform=='darwin' else [d.u.GetSystemMetrics(i) for i in (76,77,78,79)]
         win.geometry(f'{width}x{height}+0+0')
         area=self.area=tk.Canvas(win,bg='#0C1745',cursor='crosshair',highlightthickness=0)
         area.pack(fill='both',expand=True)
@@ -80,7 +85,8 @@ class Selection:
         win.bind('<Button-3>',self.cancel)
         win.deiconify()
         win.update_idletasks()
-        d.u.SetWindowPos(w.HWND(d.u.GetAncestor(win.winfo_id(),2)),-1,left,top,width,height,0x40)
+        if sys.platform=='darwin':d.activate()
+        else:d.u.SetWindowPos(w.HWND(d.u.GetAncestor(win.winfo_id(),2)),-1,left,top,width,height,0x40)
         win.grab_set()
         win.focus_force()
         self.timer=app.r.after(30000,self.cancel)

@@ -9,9 +9,16 @@ import tkinter as tk
 from tkinter import messagebox as mb,ttk
 from PIL import Image,ImageTk
 import qrcode,qrshare
-from tray import Tray
+MAC=sys.platform=='darwin'
+if MAC:
+    import mac_native as startup
+    from mac_native import Tray
+else:
+    import startup
+    from tray import Tray
 from core import State,card,code,seal,need,public,norm,encode,raw
-import desktop as d
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 import inputbar
 import shortcuts as sc
 from keyeditor import Editor
@@ -24,12 +31,11 @@ import notes
 import upgrade
 import network
 import keyshare
-import startup
 from version import VERSION
 HERE=Path(__file__).resolve().parent
 NAV='#10154A'; BLUE='#2527BA'; INK='#171E38'; GRAY='#53617A'; BG='#F2F4FA'; WHITE='#FFFFFF'
-LIGHT='#E9ECFF'; FONT='Microsoft YaHei UI'
-u=c.windll.user32
+LIGHT='#E9ECFF'; FONT=inputbar.FONT
+u=d if MAC else c.windll.user32
 def start(fn):
     threading.Thread(target=fn,daemon=True).start()
 def frame(parent,bg=None,**kw):
@@ -48,6 +54,7 @@ def field(p,height=1):
 def center(w,width,height):
     w.geometry('%dx%d+%d+%d'%(width,height,max(0,(w.winfo_screenwidth()-width)//2),max(0,(w.winfo_screenheight()-height)//2)))
 def focus(w):
+    if MAC:d.activate()
     w.deiconify();w.lift();w.attributes('-topmost',True);w.focus_force()
     w.after(250,lambda:w.attributes('-topmost',False) if w.winfo_exists() else None)
 def tray_thread(events,tray):
@@ -75,7 +82,10 @@ class App:
         if network.blocked:self.status=tr(network.OFFLINE)
         self.last=u.GetClipboardSequenceNumber();self.scanning=False
         self.img=Image.open(HERE/'logo.png');self.icon=ImageTk.PhotoImage(self.img.resize((48,48),Image.Resampling.LANCZOS))
-        r.iconbitmap(default=str(HERE/'logo.ico'));center(r,870,586);r.minsize(770,540)
+        if MAC:
+            center(r,960,660);r.minsize(900,620)
+        else:
+            r.iconbitmap(default=str(HERE/'logo.ico'));center(r,870,586);r.minsize(770,540)
         r.configure(bg=BG);r.protocol('WM_DELETE_WINDOW',self.minimize)
         self.build_shell()
         if not test:
@@ -91,9 +101,9 @@ class App:
         elif (self.st.book or '--startup' in sys.argv[1:]) and not self.bindings.missing():r.withdraw()
         self.toolbar=Toolbar(self)
         self.tray=Tray(self.events,HERE/'logo.ico')
-        start(lambda:tray_thread(self.events,self.tray))
+        if not MAC:start(lambda:tray_thread(self.events,self.tray))
         r.after(30,self.tick)
-        if '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
+        if not MAC and '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
             self.start_check=r.after(4200,self.auto_check)
     def build_shell(self):
         r=self.r
@@ -107,7 +117,7 @@ class App:
             b=button(side,title,fn);b.configure(anchor='w',padx=19,pady=12);b.pack(fill='x',padx=14,pady=3);self.nav[title]=b
         if i18n.language=='zh':
             self.nav['设置与更新'].configure(text='设置与更新  /  EN',padx=11)
-        text(side,'for Win   /   '+VERSION,13,False,'#BBC3FF').pack(side='bottom',anchor='w',padx=28,pady=(6,25))
+        text(side,('macOS β / ' if MAC else 'for Win   /   ')+VERSION,13,False,'#BBC3FF').pack(side='bottom',anchor='w',padx=28,pady=(6,25))
         ex=button(side,tr('退出密笺'),self.close);ex.configure(bg=NAV,fg='white');ex.pack(side='bottom',anchor='w',padx=12)
         self.net_button=tk.Checkbutton(side,text=tr('禁止联网'),variable=self.offline,command=self.set_network,
             bg=NAV,fg=WHITE,selectcolor=BLUE,activebackground=NAV,activeforeground=WHITE,
@@ -142,7 +152,8 @@ class App:
         if self.tray:self.tray.stop()
         self.r.destroy()
     def copy(self,s):
-        self.r.clipboard_clear();self.r.clipboard_append(s);self.r.update_idletasks()
+        if MAC:d.copy(s)
+        else:self.r.clipboard_clear();self.r.clipboard_append(s);self.r.update_idletasks()
         self.last=u.GetClipboardSequenceNumber()
     def clipboard_matches(self,token):
         return d.clipboard(notes.MAX_TEXT)==token
@@ -587,6 +598,12 @@ class App:
             text(p,tr('已停止在线更新。启动时不会检查，也不能手动检查或安装在线更新。\n本地收发、备忘录和密钥迁移仍可使用。'),14,False,GRAY,wraplength=480).pack(fill='x',pady=10)
             text(p,tr('取消勾选左侧「禁止联网」可恢复。'),14,True).pack(fill='x')
             return
+        if MAC:
+            import webbrowser
+            p=self.panel()
+            text(p,keyshare.lang('macOS 测试版 · 手动更新','macOS beta · Manual updates'),16,True).pack(anchor='w')
+            button(p,keyshare.lang('查看 Mac 下载与版本','Mac releases'),lambda:webbrowser.open('https://github.com/ByteZenith-cpu/MiJian-Crypto/releases') if not network.blocked else None).pack(anchor='w',pady=8)
+            return
         toggle(tr('启动时检查更新'),'updates')
         p=self.panel();text(p,tr('在线更新'),18,True).pack(fill='x')
         self.status_label=text(p,self.status,14,False,BLUE,wraplength=470)
@@ -637,6 +654,26 @@ class App:
             return True
         except Exception as e:mb.showwarning(tr('更新失败'),str(e))
 def main():
+    if MAC:
+        import fcntl,certifi
+        from core import ROOT
+        os.umask(0o077)
+        os.environ['SSL_CERT_FILE']=certifi.where()
+        ROOT.mkdir(parents=True,exist_ok=True)
+        lock=(ROOT/'app.lock').open('a')
+        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:return
+        r=tk.Tk()
+        try:st=State()
+        except Exception:
+            mb.showerror('MiJian','无法读取身份，请检查登录钥匙串。请勿删除原数据。\nCheck your login Keychain. Keep your account files.',parent=r)
+            r.destroy();return
+        sys.addaudithook(network.guard)
+        app=App(r,st)
+        r.createcommand('tk::mac::ReopenApplication',lambda:app.events.put(('open',None)))
+        r.createcommand('tk::mac::Quit',lambda:app.events.put(('quit',None)))
+        r.mainloop()
+        return
     u.SetProcessDPIAware()
     if sys.argv[1:2]==['--replace']:
         try:upgrade.replace(sys.argv[2])

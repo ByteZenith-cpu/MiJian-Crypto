@@ -2,7 +2,9 @@
 from i18n import tr
 import tkinter as tk
 import notes
-import desktop as d
+import sys
+if sys.platform=='darwin':import mac_native as d
+else:import desktop as d
 from inputbar import label,BLUE,INK,WHITE,GRAY,FONT,RED
 from cipherbox import CipherBox
 
@@ -15,7 +17,7 @@ class NoteWindow:
         w.withdraw()
         w.title(tr('密笺 · 加密备忘录'))
         w.attributes('-topmost',True)
-        w.attributes('-toolwindow',True)
+        if sys.platform!='darwin':w.attributes('-toolwindow',True)
         w.resizable(False,False)
         w.protocol('WM_DELETE_WINDOW',self.close)
         w.bind('<Escape>',lambda e:self.close())

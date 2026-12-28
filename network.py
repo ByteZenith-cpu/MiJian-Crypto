@@ -22,6 +22,12 @@ def guard(event,args):
 
 def local_path(path):
     if not blocked:return
+    import sys
+    if sys.platform=='darwin':
+        import os
+        if not os.statvfs(os.path.dirname(os.path.abspath(path))).f_flag & 0x1000:
+            raise PermissionError(tr('禁止联网时请选择本地磁盘或 U 盘'))
+        return
     target=PureWindowsPath(path)
     if (not target.is_absolute() or len(target.drive)!=2 or
         ctypes.windll.kernel32.GetDriveTypeW(target.anchor) not in (2,3,6)):

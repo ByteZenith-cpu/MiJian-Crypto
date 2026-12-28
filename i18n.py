@@ -8,10 +8,15 @@ def set_language(value):
 
 
 def tr(text):
-    return EN.get(text, text) if language == 'en' else text
+    import sys
+    value=EN.get(text, text) if language=='en' else text
+    if sys.platform=='darwin':
+        return value.replace('Windows','macOS').replace('for Win','for Mac').replace('托盘','菜单栏').replace('tray','menu bar')
+    return value
 
 
 EN = {
+    '请先将密笺拖入应用程序文件夹。':'Move MiJian to Applications first.',
     '等待检查': 'Ready to check',
     '密笺 for Win': 'MiJian for Win',
     '密笺': 'MiJian',
