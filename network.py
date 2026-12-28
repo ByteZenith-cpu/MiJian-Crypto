@@ -1,4 +1,4 @@
-"""The only network client is an interruptible update process."""
+"""Offline guard and update process. Optional directory calls live in keyshare."""
 from i18n import tr
 import i18n
 import multiprocessing as mp

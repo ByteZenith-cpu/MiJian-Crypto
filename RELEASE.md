@@ -10,10 +10,11 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**1.4.3 中英文界面 · English interface**
+**1.5.0 邮箱公钥目录 · Email key directory**
 
-- 在「设置与更新 / EN」右上角的 **Language** 选择「简体中文」或 **English**。切换后立即生效，下次启动保留选择。身份、通讯录和快捷键保持不变。
-- Open **设置与更新 / EN → Language → English**. MiJian remembers your choice. To switch back, choose **Settings → Language → 简体中文**.
+- 「我的名片 → 在线分享公钥」支持邮箱格式检查、验证发布 30 天和撤回。没收到验证码时请检查垃圾邮件。每邮箱每 24 小时最多申请 5 次，间隔至少 60 秒。
+- 「通讯录 → 邮箱查找」自动保存新联系人，不覆盖已有公钥。邮箱验证不能证明对方身份，建议通话核对安全码。撤回不会删除已保存的副本。
+- Share your public key for 30 days or revoke it by email. Check your spam folder for the code. Email lookup saves new contacts locally without replacing existing keys. Verify safety codes by phone.
 
 [密笺官网](https://mijian.fun/)
 

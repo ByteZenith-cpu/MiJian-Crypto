@@ -478,6 +478,56 @@ def language_tests(app,ok):
     assert core.State(app.st.path.parent).data['language']=='zh'
     ok('Language switch, persistence, identity, contacts and shortcuts')
 
+def directory_tests(app,peer,ok):
+    import keyshare,network,i18n,time
+    saved=network.blocked
+    network.blocked=True
+    try:
+        try:keyshare.request('lookup',{})
+        except PermissionError:pass
+        else:raise AssertionError('offline lookup')
+    finally:network.blocked=saved
+    mail='test@example.org'
+    assert keyshare.valid_email('lin+home@example.org')
+    for invalid in ('a..b@test.com','.abc@a.co','user.@domain.org','test@-bad.com','t@foo_.com','a'*65+'@x.io'):
+        assert not keyshare.valid_email(invalid)
+    root=app.st.path.parent/'directory-test'
+    st=core.State(root)
+    token=core.card(peer.me)
+    assert keyshare.save_contact(st,mail,token)[0]==mail
+    st=core.State(root)
+    assert st.book=={mail:dict(card=token,verified=False,email=mail)}
+    st.book[mail]['verified']=True
+    assert keyshare.save_contact(st,mail,token)[0]==mail
+    assert keyshare.save_contact(st,mail,core.card(app.st.me))[0] is None
+    assert keyshare.save_contact(st,mail,core.card(st.me))[0] is None
+    assert st.book=={mail:dict(card=token,verified=True,email=mail)}
+    result=dict(email=mail,pub=core.encode(core.raw(peer.me)),expiry=int(time.time())+600)
+    assert keyshare.verified_card(result,mail)==core.card(peer.me)
+    for bad in (dict(result,email='wrong@example.org'),dict(result,expiry=1),dict(result,pub='bad')):
+        try:keyshare.verified_card(bad,mail)
+        except ValueError:pass
+        else:raise AssertionError('bad result')
+    for language in ('en','zh'):
+        i18n.set_language(language)
+        for lookup in (False,True):
+            form=keyshare.Directory(app,lookup)
+            form.address_text.set('invalid@')
+            assert all(str(btn['state'])=='disabled' for btn in form.actions)
+            form.address_text.set(mail)
+            assert all(str(btn['state'])=='normal' for btn in form.actions)
+            if lookup:form.result('lookup',mail,'lookup',result)
+            else:form.result('request',mail,'publish',dict(sent=True))
+            app.r.update_idletasks()
+            if not lookup:
+                assert all(str(btn['state'])=='disabled' for btn in form.actions)
+                assert ('spam' if language=='en' else '垃圾') in form.status['text']
+            assert form.pending and form.submit.winfo_height()>20
+            form.address_text.set('other@example.org')
+            assert not form.pending
+            form.close()
+    ok('offline directory, bilingual dialogs, email binding, expiry and key validation')
+
 def run():
     from app import App
     report=Path(tempfile.gettempdir())/'mijian-selftest.log'
@@ -515,6 +565,7 @@ def run():
                 guest.add('张小明',core.card(b.me))
                 r=tk.Tk();r.withdraw();app=App(r,guest,True)
                 language_tests(app,ok)
+                directory_tests(app,b,ok)
                 for f in [app.mycard,app.contacts,app.settings,app.home]:f();r.update_idletasks()
                 bar_tests(app,b,ok)
                 chat_tests(app,b,ok)

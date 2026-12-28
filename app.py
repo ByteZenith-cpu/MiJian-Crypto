@@ -23,6 +23,7 @@ from transferwindow import Transfer
 import notes
 import upgrade
 import network
+import keyshare
 import startup
 from version import VERSION
 HERE=Path(__file__).resolve().parent
@@ -289,6 +290,7 @@ class App:
         self.layout(tr('通讯录'),tr('输入姓名、拼音、首字母或邮箱查找联系人。双击联系人即可写信。'))
         row=frame(self.main);row.pack(fill='x',pady=(0,10))
         button(row,tr('＋ 添加联系人'),self.add,True).pack(side='right')
+        button(row,keyshare.lang('邮箱查找','Find by email'),lambda:keyshare.show(self,True)).pack(side='right',padx=8)
         text(row,tr('共 %s 人')%len(self.st.book),16,True).pack(side='left')
         if not self.st.book:
             p=self.panel();text(p,tr('还没有联系人'),18,True).pack(anchor='w')
@@ -411,12 +413,13 @@ class App:
             button(bar,tr('移除旧密钥'),self.forget_old).pack(side='left',padx=(8,0))
         foot=frame(self.main);foot.pack(fill='x')
         button(foot,tr('密钥迁移'),self.transfer).pack(side='left')
-        text(foot,tr('换电脑时导出并导入，沿用原来的名片。'),13,False,GRAY).pack(side='left',padx=12)
+        button(foot,keyshare.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
     def transfer(self):
         if self.writer or self.memo:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭输入栏或备忘录。'),parent=self.r)
         Transfer(self)
     def reset_key(self):
         if self.writer:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭密笺输入栏。'),parent=self.r)
+        if self.r.grab_current():return
         w,p=self.dialog(tr('重置密钥'),534,342);w.grab_set()
         text(p,tr('为这台电脑生成新名片'),21,True).pack(fill='x')
         text(p,tr('通讯录和设置会保留。重置后，请把新名片发给好友，让对方更新并重新核对安全码。'),15,False,INK,wraplength=475).pack(fill='x',pady=(10,12))
