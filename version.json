@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.5.1",
-  "size": 25740181,
+  "version": "1.5.2",
+  "size": 25784151,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "61f10a433ce3a885e96ed2137d95f9addbfeaa778b18ddcfe7d7f6c56fd266cc",
-  "setup_sha256": "fe13513c66f6342b303fe4b8d31f939bf0cbfd83a82d288b33e3b6b542e19be9",
-  "notes": "支持导出名片二维码、识别图片和剪贴板截图。Export and scan QR cards offline."
+  "sha256": "4fffcf43f5a44d3fee274e3a31a9459f21c06561c9c3f96be78d38aa785e69e8",
+  "setup_sha256": "b8cd08895fc5bf89f915a451495d60a5c6655a54eec3768182a0632328e6c65f",
+  "notes": "小栏可直接关闭，记住公钥到期日。Close the floating bar and remember key expiry."
 }
