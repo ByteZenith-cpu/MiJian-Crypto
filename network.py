@@ -33,10 +33,31 @@ def local_path(path):
         ctypes.windll.kernel32.GetDriveTypeW(target.anchor) not in (2,3,6)):
         raise PermissionError(tr('禁止联网时请选择本地磁盘或 U 盘'))
 
+def mac_release(base):
+    import json,re,ssl,certifi,platform,urllib.request,upgrade
+    req=urllib.request.Request('https://api.github.com/repos/'+upgrade.REPO+'/releases?per_page=30',
+        headers={'User-Agent':'MiJian-macOS/'+base})
+    with urllib.request.urlopen(req,context=ssl.create_default_context(cafile=certifi.where()),timeout=15) as r:
+        releases=json.loads(r.read(2097152))
+    choices=[]
+    for release in releases:
+        match=re.fullmatch(r'mac-v([0-9]+[.][0-9]+[.][0-9]+)(?:-beta[.]([0-9]+))?',release['tag_name'])
+        if not match or release['draft']:continue
+        if not any(a['name']=='MiJian-'+platform.machine()+'.dmg' for a in release['assets']):continue
+        choices.append((upgrade.version(match[1]),int(match[2] or 1000000),release['tag_name']))
+    if not choices:raise OSError()
+    latest=max(choices)
+    if latest[:2]>(upgrade.version(base),1):return latest[2]
+
 def worker(pipe,base,language='zh'):
     i18n.set_language(language)
     import upgrade
     try:
+        import sys
+        if sys.platform=='darwin':
+            tag=mac_release(base)
+            pipe.send_bytes(b'mac:'+tag.encode() if tag else b'current')
+            return
         item=upgrade.check(base,progress=lambda status:pipe.send_bytes(b'progress:'+status.encode('utf8')))
         if item is None:pipe.send_bytes(b'current')
         else:
@@ -54,6 +75,8 @@ def receive(pipe,progress=None):
     while status.startswith(b'progress:'):
         if progress:progress(status[9:].decode('utf8'))
         status=pipe.recv_bytes(2048)
+    if status.startswith(b'mac:'):
+        return tr('新版 ')+status[4:].decode('ascii'),None
     if status==b'current':return tr('已是最新版本  ')+upgrade.VERSION,None
     if status.startswith(b'error:'):return status[6:].decode('utf8',errors='replace'),None
     if status!=b'update':raise ValueError(tr('无效的更新响应'))

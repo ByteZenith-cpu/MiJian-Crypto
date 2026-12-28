@@ -103,7 +103,7 @@ class App:
         self.tray=Tray(self.events,HERE/'logo.ico')
         if not MAC:start(lambda:tray_thread(self.events,self.tray))
         r.after(30,self.tick)
-        if not MAC and '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
+        if '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
             self.start_check=r.after(4200,self.auto_check)
     def build_shell(self):
         r=self.r
@@ -600,9 +600,13 @@ class App:
             return
         if MAC:
             import webbrowser
+            toggle(tr('启动时检查更新'),'updates')
             p=self.panel()
             text(p,keyshare.lang('macOS 测试版 · 手动更新','macOS beta · Manual updates'),16,True).pack(anchor='w')
-            button(p,keyshare.lang('查看 Mac 下载与版本','Mac releases'),lambda:webbrowser.open('https://github.com/ByteZenith-cpu/MiJian-Crypto/releases') if not network.blocked else None).pack(anchor='w',pady=8)
+            self.status_label=text(p,self.status,14,False,BLUE,wraplength=480)
+            self.status_label.pack(anchor='w')
+            button(p,tr('取消更新') if self.busy else keyshare.lang('检查更新','Check for updates'),self.cancel_update if self.busy else lambda:self.check(True)).pack(side='left',padx=(0,8))
+            button(p,keyshare.lang('查看 Mac 下载与版本','Mac releases'),lambda:webbrowser.open('https://github.com/ByteZenith-cpu/MiJian-Crypto/releases') if not network.blocked else None).pack(side='left',pady=8)
             return
         toggle(tr('启动时检查更新'),'updates')
         p=self.panel();text(p,tr('在线更新'),18,True).pack(fill='x')

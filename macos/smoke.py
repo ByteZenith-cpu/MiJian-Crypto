@@ -4,6 +4,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from app import App
 import core,qrshare,notes,migration,keyshare
 assert sys.platform=='darwin' and os.getenv('GITHUB_ACTIONS')=='true'
+import mac_store
+mac_store.account=b'isolated-source-test'
 with tempfile.TemporaryDirectory() as folder:
     root=Path(folder)
     a,b=core.State(root/'a'),core.State(root/'b')

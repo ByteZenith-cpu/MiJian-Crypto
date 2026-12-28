@@ -89,7 +89,6 @@ class InputBar:
         self.lost_focus=False
         self.closed=False
         self.win,head=surface(app,d.input_anchor(h))
-        self.win.protocol("WM_DELETE_WINDOW",self.cancel)
         w=self.win
         app.writer=w
         w.input_bar=self
