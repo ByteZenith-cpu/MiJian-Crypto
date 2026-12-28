@@ -36,7 +36,7 @@ class Toolbar:
         canvas.create_image(22,21,image=self.icon)
         canvas.create_line(153,11,153,31,fill='#DDE1F5')
         self.buttons=[]
-        for x,title in [(68,tr('写信')),(123,tr('读信')),(177,'•••')]:
+        for x,title in [(68,tr('写信')),(123,tr('读信')),(177,tr('关闭'))]:
             rect=canvas.create_rectangle(x-24,6,x+24,36,fill=WHITE,width=0)
             canvas.create_text(x,21,tags="label"+str(x),text=title,font=(FONT,-14,'bold'),fill=BLUE if x==68 else INK)
             self.buttons.append((x,rect))
@@ -45,7 +45,6 @@ class Toolbar:
         canvas.bind('<Button-1>',self.press)
         canvas.bind('<B1-Motion>',self.move)
         canvas.bind('<ButtonRelease-1>',self.release)
-        canvas.bind('<Button-3>',self.menu)
         w.update_idletasks()
         if sys.platform=="darwin":
             app.r.after(200,self.poll)
@@ -56,6 +55,7 @@ class Toolbar:
         app.r.after(200,self.poll)
 
     def refresh_language(self):
+        self.canvas.itemconfigure('label177',text=tr('关闭'))
         self.canvas.itemconfigure('label68',text=tr('写信'))
         self.canvas.itemconfigure('label123',text=tr('读信'))
 
@@ -115,7 +115,20 @@ class Toolbar:
             self.hide()
             if e.x<96:self.app.write_to(h)
             else:self.app.decrypt()
-        else:self.menu(e)
+        elif self.target:
+            from tkinter import messagebox
+            a=self.app
+            account=dict(a.st.data,toolbar=False)
+            try:a.st._write(account)
+            except (OSError,ValueError):
+                messagebox.showerror(tr('切换失败'),tr('无法保存加密栏设置，请检查账户权限。'),parent=a.r)
+                return
+            a.st.data=account
+            self.hide()
+            if a.page==tr('设置与更新'):a.settings()
+        elif self.app.global_bar.get():
+            self.app.toggle_global_bar()
+            self.hide()
 
     def move(self,e):
         if not self.drag:return
@@ -133,33 +146,3 @@ class Toolbar:
             key='toolbar_pos' if self.target else 'global_pos'
             self.app.st.data[key]=self.offsets[key]
             self.app.st.save()
-
-    def menu(self,e):
-        a=self.app
-        popup=tk.Menu(self.win,tearoff=False,font=(FONT,-14))
-        def open_page(fn):
-            self.hide()
-            a.r.deiconify()
-            a.r.lift()
-            a.r.focus_force()
-            fn()
-        def disable():
-            a.st.data['toolbar']=False
-            a.st.save()
-            self.hide()
-            if a.page==tr('设置与更新'):a.settings()
-        target=self.target
-        popup.add_command(label=tr('关闭全局加密栏') if a.global_bar.get() else tr('开启全局加密栏'),
-                          command=lambda:a.r.after_idle(a.toggle_global_bar))
-        popup.add_command(label=tr('框选姓名或邮箱写信'),command=lambda:a.r.after_idle(a.scan_recipient))
-        popup.add_command(label=tr('给自己'),command=lambda:a.r.after_idle(a.personal))
-        popup.add_command(label=tr('密钥迁移'),command=lambda:a.r.after_idle(open_page,a.transfer))
-        for title,fn in [(tr('＋ 添加联系人'),a.add),(tr('通讯录'),a.contacts),(tr('我的名片'),a.mycard),(tr('重置密钥…'),a.reset_key),(tr('自定义快捷键'),a.edit_shortcuts),(tr('设置与更新'),a.settings)]:
-            popup.add_command(label=title,command=lambda f=fn:a.r.after_idle(open_page,f))
-        if target:
-            popup.add_separator()
-            popup.add_command(label=tr('隐藏微信状态栏'),command=disable)
-        try:popup.tk_popup(e.x_root,e.y_root)
-        finally:
-            popup.grab_release()
-            popup.destroy()

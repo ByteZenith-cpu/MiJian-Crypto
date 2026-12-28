@@ -73,11 +73,12 @@ def show(app,lookup=False):
 class Directory:
     def __init__(self,app,lookup):
         from app import button,text,frame,BLUE,GRAY,FONT
+        self.lookup=lookup
         self.app=app
         self.pub=encode(raw(app.st.me))
         self.pending=self.job=self.pipe=self.timer=None
         title=lang('按邮箱查找','Find by email') if lookup else lang('在线分享公钥','Share public key')
-        w,p=app.dialog(title,580,520)
+        w,p=app.dialog(title,580,520 if lookup else 570)
         self.win=w
         w.grab_set()
         w.protocol('WM_DELETE_WINDOW',self.close)
@@ -104,6 +105,10 @@ class Directory:
                 control=button(row,title,lambda a=action:self.begin(a))
                 control.pack(side=side)
                 self.actions.append(control)
+            self.check_expiry=button(row,lang('查到期日','Check expiry'),lambda:self.begin('lookup'))
+            self.check_expiry.pack(side='left',padx=6)
+            self.record=text(p,'',14,True,BLUE,wraplength=508)
+            self.record.pack(fill='x')
             self.wait=text(p,'',13,False,GRAY)
             self.wait.pack(anchor='w')
             self.pin=entry(lang('邮件验证码（8 位，10 分钟有效）','Email code (8 digits, 10 minutes)'))
@@ -122,7 +127,38 @@ class Directory:
         self.email.config(textvariable=self.address_text)
         self.address_text.trace_add('write',lambda *args:self.invalidate())
 
+        if not lookup:self.address_text.set(app.st.data.get('last_listing_mail',''))
         self.refresh_actions()
+
+    def display_record(self):
+        if self.lookup:return
+        entry=self.app.st.data.get('listings',{}).get(self.address())
+        message=''
+        if entry:
+            expiry=entry['expiry']
+            days=math.ceil((expiry-time.time())/86400)
+            if entry['pub']!=self.pub:
+                message=lang('旧公钥记录，请重新发布','Previous key. Publish again.')
+            elif days<=0:message=lang('已到期，请重新发布','Expired. Publish again.')
+            elif days<=7:message=lang(f'剩 {days} 天，请及时续期',f'{days} day(s) left. Renew soon.')
+            else:message=lang('到期时间','Expires')
+            message=lang('本机记录 · ','Saved here · ')+message+' · '+datetime.fromtimestamp(expiry).strftime('%Y-%m-%d %H:%M')
+        self.record.config(text=message)
+
+    def remember(self,email,expiry=None):
+        st=self.app.st
+        records=dict(st.data.get('listings',{}))
+        if expiry is None:records.pop(email,None)
+        else:
+            if type(expiry)!=int or not time.time()<expiry<=time.time()+31*86400:raise ValueError()
+            records[email]=dict(pub=self.pub,expiry=expiry)
+        account=dict(st.data,listings=records,last_listing_mail=email if expiry else next(reversed(records),''))
+        try:st._write(account)
+        except (OSError,ValueError):
+            self.record.config(text=lang('本机记录保存失败，请重新查到期日。','Local save failed. Check expiry again.'))
+            return
+        st.data=account
+        self.display_record()
 
     def refresh_actions(self):
         if self.cooldown:self.win.after_cancel(self.cooldown);self.cooldown=None
@@ -130,14 +166,17 @@ class Directory:
         for btn in self.actions:
             btn.config(state='normal' if valid_email(self.address()) and not left and not self.job else 'disabled')
         if hasattr(self,'wait'):
+            self.check_expiry.config(state='normal' if not self.job and not self.pending and valid_email(self.address()) else 'disabled')
             self.wait.config(text=(lang('再次获取验证码还需 ','Request again in ')+str(left)+' s' if left else
                 lang('每个邮箱 24 小时最多 5 封，发布与撤回共用。','Up to 5 emails per address in 24 hours, including revocations.')))
         if left:self.cooldown=self.win.after(1000,self.refresh_actions)
 
     def invalidate(self):
+        self.display_record()
         self.refresh_actions()
         if self.pending and self.address()!=self.pending[0]:
             self.pending=None
+            self.refresh_actions()
             self.submit.config(state='disabled')
         if not self.pending:
             self.status.config(text=lang('请填写完整邮箱，如 lin@example.com','Enter an email like lin@example.com') if self.address() and not valid_email(self.address()) else '')
@@ -145,7 +184,7 @@ class Directory:
     def address(self):return self.address_text.get().strip().lower()
 
     def begin(self,action):
-        if self.job or time.monotonic()<self.until:return
+        if self.job or (action!='lookup' and time.monotonic()<self.until):return
         email=self.address()
         if not valid_email(email):
             self.status.config(text=lang('请填写完整邮箱，如 lin@example.com','Enter an email like lin@example.com'));return
@@ -210,6 +249,8 @@ class Directory:
 
     def result(self,path,email,action,res):
         if 'error' in res:
+            if path=='lookup' and not self.lookup and res['error']=='missing':
+                self.remember(email)
             errors={'code':('验证码错误、过期或已使用。','Incorrect, expired or used code.'),
                     'missing':('未找到有效公钥。','No active key found.'),
                     'limit':('请求过于频繁或已达上限，请稍后再试。','Rate limit reached. Try later.'),
@@ -220,6 +261,14 @@ class Directory:
         if path=='lookup':
             token=verified_card(res,email)
             expiry=datetime.fromtimestamp(res['expiry']).strftime('%Y-%m-%d %H:%M')
+            if not self.lookup:
+                if res['pub']==self.pub:
+                    self.remember(email,res['expiry'])
+                    self.status.config(text=lang('公钥一致。','Public key matches.'))
+                else:
+                    self.remember(email)
+                    self.status.config(text=lang('线上公钥与本机不同，请先核对。','Online key differs. Verify before publishing.'))
+                return
             try:name,message=save_contact(self.app.st,email,token)
             except OSError:
                 self.status.config(text=lang('本地保存失败，请检查磁盘权限。','Cannot save. Check disk permissions.'));return
@@ -235,14 +284,17 @@ class Directory:
             message=lang('验证码已发送。未收到？请检查垃圾邮件文件夹。','Code sent. Check your spam or junk folder if missing.')
             self.pin.focus_set()
         elif path=='confirm' and res['action']==action:
+            self.remember(email,None if action=='revoke' else res['expiry'])
             self.pin.delete(0,'end')
             self.pending=None
+            self.refresh_actions()
             self.submit.config(state='disabled')
             self.status.config(text=lang('已撤回。','Listing removed.') if action=='revoke' else
                 lang('已发布，有效至 ','Published until ')+datetime.fromtimestamp(res['expiry']).strftime('%Y-%m-%d %H:%M'))
             return
         else:raise ValueError()
         self.pending=(email,action,res)
+        self.refresh_actions()
         self.status.config(text=message)
         self.submit.config(state='normal')
 

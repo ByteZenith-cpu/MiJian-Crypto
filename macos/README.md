@@ -1,4 +1,4 @@
-# 密笺 MiJian for macOS · 1.5.1 Beta 1
+# 密笺 MiJian for macOS · 1.5.2 Beta 1
 
 下载与“关于本机”匹配的版本，Apple 芯片选 arm64，Intel 选 x86_64。
 将 MiJian 拖到“应用程序”再打开。此测试版仅做本地签名，未经 Apple Developer ID 签名或公证。macOS 可能阻止打开，请核对发行来源与 SHA-256。请勿关闭系统安全保护。

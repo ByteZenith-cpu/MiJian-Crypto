@@ -9,8 +9,8 @@ python -m PyInstaller --noconfirm --windowed --onedir --name MiJian --osx-bundle
  --icon dist/icon.icns --add-data 'logo.png:.' --add-data 'NOTICE.txt:.' --collect-data pypinyin --hidden-import PIL._tkinter_finder \
  --exclude-module checks --exclude-module tkinter.test --exclude-module numpy app.py
 app=dist/MiJian.app
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.5.1" "$app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1.5.1" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.5.2" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1.5.2" "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :NSHighResolutionCapable bool true" "$app/Contents/Info.plist" || true
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"

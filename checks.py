@@ -80,7 +80,15 @@ def bar_tests(app,peer,ok):
         current.return_value=123
         test_menu.refresh()
         assert test_menu.target==123
-        test_menu.hide()
+        test_menu.press(SimpleNamespace(x=177,y=20))
+        test_menu.refresh()
+        assert test_menu.point is None and not core.State(app.st.path.parent).data['toolbar']
+        app.st.data['toolbar']=True
+        current.return_value=None
+        app.toggle_global_bar()
+        test_menu.refresh()
+        test_menu.press(SimpleNamespace(x=177,y=20))
+        assert not app.global_bar.get() and test_menu.point is None
     ok('global bar, independent WeChat mode, monitor bounds, stale window, persistence')
     sent=[]
     app.copy=sent.append
@@ -538,6 +546,23 @@ def directory_tests(app,peer,ok):
             form.address_text.set('other@example.org')
             assert not form.pending
             form.close()
+        form=keyshare.Directory(app,False)
+        form.address_text.set(mail)
+        expiry=int(time.time())+86400
+        form.result('confirm',mail,'publish',dict(action='publish',expiry=expiry))
+        form.close()
+        assert core.State(app.st.path.parent).data['listings'][mail]['expiry']==expiry
+        form=keyshare.Directory(app,False)
+        assert form.address()==mail and ('续期' if language=='zh' else 'Renew') in form.record['text']
+        form.result('confirm',mail,'publish',dict(action='publish',expiry=expiry+86400*28))
+        assert app.st.data['listings'][mail]['expiry']==expiry+86400*28
+        form.result('confirm',mail,'revoke',dict(action='revoke',expiry=0))
+        assert not form.record['text'] and not app.st.data['listings']
+        form.result('lookup',mail,'lookup',dict(result,pub=form.pub))
+        assert app.st.data['listings'][mail]['expiry']==result['expiry']
+        form.result('lookup',mail,'lookup',dict(error='missing'))
+        assert not app.st.data['listings']
+        form.close()
     ok('offline directory, bilingual dialogs, email binding, expiry and key validation')
 
 def run():

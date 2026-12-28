@@ -48,7 +48,7 @@ EN = {
     '给自己写信时设置专用口令。换设备后，复制密文并点「读信」。': 'Use a separate passphrase to read private notes on another device.',
     '  ·  已占用': '  ·  In use',
     '  ·  备用': '  ·  Alternate',
-    '小栏「••• → 框选姓名或邮箱写信」': 'the bar menu → Scan name or email',
+    '写信栏「选联系人 → 框选姓名或邮箱」': 'the recipient menu → Scan name or email',
     '用 ': 'Use ',
     ' 临时选人。写信默认沿用上次联系人。': ' to select a recipient. Write recalls your last choice.',
     '自定义快捷键': 'Shortcuts',

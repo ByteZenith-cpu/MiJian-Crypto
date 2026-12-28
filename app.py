@@ -289,7 +289,7 @@ class App:
             badge=text(row,'   '+label+'   ',14,True,'#AD333B' if key in missing else BLUE,cursor='hand2')
             badge.configure(bg=LIGHT,pady=4);badge.pack(side='right')
             badge.bind('<Button-1>',lambda e:self.edit_shortcuts())
-        tip=tr('小栏「••• → 框选姓名或邮箱写信」') if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
+        tip=tr('写信栏「选联系人 → 框选姓名或邮箱」') if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
         text(p,tr('用 ')+tip+tr(' 临时选人。写信默认沿用上次联系人。'),13,False,GRAY,wraplength=460).pack(fill='x',pady=(6,0))
         bar=frame(self.main);bar.pack(fill='x')
         for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(tr('单机体验'),self.demo)]:

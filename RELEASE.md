@@ -10,11 +10,11 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**1.5.1 离线分享和识别名片二维码 · Offline QR sharing**
+**1.5.2 小栏与公钥续期 · Floating bar and key renewal**
 
-- 「我的名片 → 导出二维码」可将公开名片保存为 PNG。
-- 「通讯录 → 添加联系人」支持识别图片文件和剪贴板截图。识别后填写备注、核对安全码并保存。图片在本机处理。
-- Export your public card as a PNG from My card. In Add contact, open a QR image or scan a screenshot from the clipboard. Check the safety code before saving.
+- 小栏改为「写信 / 读信 / 关闭」。关闭只影响当前小栏，密笺继续运行。
+- 在线分享公钥会记住本机发布记录，剩余 7 天内提示续期。旧版用户输入邮箱后可点「查到期日」。
+- Close the floating bar without quitting. Saved listing details show expiry and a reminder in the last seven days. Use Check expiry to refresh older listings.
 
 [密笺官网](https://mijian.fun/)
 
