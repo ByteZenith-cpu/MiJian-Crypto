@@ -1,7 +1,7 @@
 name: Mac DMG
 on:
   push:
-    branches: [mac-beta]
+    branches: [mac-universal]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-26-intel]
+        runner: [macos-26-intel]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
@@ -20,10 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: bash macos/build.sh
+      - run: UNIVERSAL=1 bash macos/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MiJian-${{ runner.arch }}
+          name: MiJian-universal
           path: dist/*.dmg
           if-no-files-found: error
           retention-days: 5

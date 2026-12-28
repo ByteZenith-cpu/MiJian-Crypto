@@ -1,11 +1,22 @@
 #!/bin/bash
 set -euo pipefail
 arch=$(uname -m)
+if [[ ${UNIVERSAL:-0} == 1 ]]; then
+  arch=universal
+  lipo -verify_arch x86_64 arm64 "$(python -c 'import sys;print(sys.executable)')"
+  python -m venv .macenv
+  source .macenv/bin/activate
+fi
 python -m pip install -r macos/requirements.txt
+target=()
+if [[ $arch == universal ]]; then
+  python macos/universal.py
+  target=(--target-architecture universal2)
+fi
 python macos/smoke.py
 mkdir -p dist
 python -c "from PIL import Image;Image.open('logo.png').convert('RGBA').resize((1024,1024)).save('dist/icon.icns')"
-python -m PyInstaller --noconfirm --windowed --onedir --name MiJian --osx-bundle-identifier fun.mijian.desktop \
+python -m PyInstaller "${target[@]}" --noconfirm --windowed --onedir --name MiJian --osx-bundle-identifier fun.mijian.desktop \
  --icon dist/icon.icns --add-data 'logo.png:.' --add-data 'NOTICE.txt:.' --collect-data pypinyin --hidden-import PIL._tkinter_finder \
  --exclude-module checks --exclude-module tkinter.test --exclude-module numpy app.py
 app=dist/MiJian.app
@@ -14,6 +25,17 @@ plutil -replace CFBundleVersion -string 1.5.2 "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :NSHighResolutionCapable bool true" "$app/Contents/Info.plist" || true
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
+if [[ $arch == universal ]]; then
+  python - <<'PY'
+import subprocess as sp
+from pathlib import Path
+for path in Path('dist/MiJian.app').rglob('*'):
+    if path.is_symlink() or not path.is_file():continue
+    with path.open('rb') as source:magic=source.read(4).hex()
+    if magic in ('cffaedfe','cafebabe','cafebabf'):
+        sp.run(['lipo','-verify_arch','arm64','x86_64',path],check=True)
+PY
+fi
 python macos/launch_test.py
 mkdir -p dist/disk
 ditto "$app" dist/disk/MiJian.app
