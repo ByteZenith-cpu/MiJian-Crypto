@@ -8,7 +8,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import messagebox as mb,ttk
 from PIL import Image,ImageTk
-import qrcode
+import qrcode,qrshare
 from tray import Tray
 from core import State,card,code,seal,need,public,norm,encode,raw
 import desktop as d
@@ -352,7 +352,7 @@ class App:
         b=frame(w,WHITE,padx=24,pady=20);b.pack(fill='both',expand=True)
         focus(w);return w,b
     def add(self,old=None,done=None):
-        w,p=self.dialog(tr('编辑联系人') if old else tr('添加联系人'),540,448);w.grab_set()
+        w,p=self.dialog(tr('编辑联系人') if old else tr('添加联系人'),540,506);w.grab_set()
         def finish(name=None):
             w.destroy()
             if done:done(name)
@@ -396,7 +396,15 @@ class App:
                 value=d.clipboard()
                 if not value:return msg.config(text=tr('剪贴板中没有公钥或名片'),fg='#AD333B')
                 token.delete('1.0','end');token.insert('1.0',value)
-            button(row,tr('粘贴公钥'),paste_key).pack(side='left')
+            def scan(clipboard=False):
+                value=qrshare.load(w,clipboard)
+                if value:
+                    token.delete('1.0','end');token.insert('1.0',value)
+                    name.focus_set()
+            tools=frame(p);tools.pack(side='bottom',fill='x',pady=(0,10))
+            button(tools,tr('粘贴公钥'),paste_key).pack(side='left')
+            button(tools,keyshare.lang('识别二维码','Open QR image'),scan).pack(side='left',padx=8)
+            button(tools,keyshare.lang('识别剪贴板','Scan clipboard'),lambda:scan(True)).pack(side='left')
     def mycard(self):
         self.layout(tr('我的名片'),tr('把这张公开名片发给好友，让对方可以给你加密写信。'))
         p=self.panel();token=card(self.st.me)
@@ -413,6 +421,7 @@ class App:
             button(bar,tr('移除旧密钥'),self.forget_old).pack(side='left',padx=(8,0))
         foot=frame(self.main);foot.pack(fill='x')
         button(foot,tr('密钥迁移'),self.transfer).pack(side='left')
+        button(foot,keyshare.lang('导出二维码','Save QR code'),lambda:qrshare.save(self.r,token)).pack(side='left',padx=8)
         button(foot,keyshare.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
     def transfer(self):
         if self.writer or self.memo:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭输入栏或备忘录。'),parent=self.r)

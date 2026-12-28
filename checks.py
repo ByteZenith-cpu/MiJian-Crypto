@@ -487,6 +487,18 @@ def directory_tests(app,peer,ok):
         except PermissionError:pass
         else:raise AssertionError('offline lookup')
     finally:network.blocked=saved
+    import qrshare,qrcode
+    path=app.st.path.parent/'test-qr.png'
+    value=core.card(peer.me)
+    qrshare.export(path,value)
+    assert qrshare.read_file(path)==value
+    with qrshare.Image.open(path) as img:
+        assert qrshare.decode(img.resize((210,210)).rotate(90))==value
+    for bad in ('https://example.org',value[:-1]+('B' if value[-1]=='A' else 'A')):
+        try:qrshare.decode(qrcode.make(bad).get_image())
+        except ValueError:pass
+        else:raise AssertionError('invalid QR accepted')
+    ok('QR PNG export, import, rotated screenshot and invalid cards')
     mail='test@example.org'
     assert keyshare.valid_email('lin+home@example.org')
     for invalid in ('a..b@test.com','.abc@a.co','user.@domain.org','test@-bad.com','t@foo_.com','a'*65+'@x.io'):

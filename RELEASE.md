@@ -10,11 +10,11 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**1.5.0 邮箱公钥目录 · Email key directory**
+**1.5.1 离线分享和识别名片二维码 · Offline QR sharing**
 
-- 「我的名片 → 在线分享公钥」支持邮箱格式检查、验证发布 30 天和撤回。没收到验证码时请检查垃圾邮件。每邮箱每 24 小时最多申请 5 次，间隔至少 60 秒。
-- 「通讯录 → 邮箱查找」自动保存新联系人，不覆盖已有公钥。邮箱验证不能证明对方身份，建议通话核对安全码。撤回不会删除已保存的副本。
-- Share your public key for 30 days or revoke it by email. Check your spam folder for the code. Email lookup saves new contacts locally without replacing existing keys. Verify safety codes by phone.
+- 「我的名片 → 导出二维码」可将公开名片保存为 PNG。
+- 「通讯录 → 添加联系人」支持识别图片文件和剪贴板截图。识别后填写备注、核对安全码并保存。图片在本机处理。
+- Export your public card as a PNG from My card. In Add contact, open a QR image or scan a screenshot from the clipboard. Check the safety code before saving.
 
 [密笺官网](https://mijian.fun/)
 

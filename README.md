@@ -8,7 +8,7 @@
 
 MiJian is an open-source Windows app for encrypting text before you send it via WeChat or email.
 
-Windows 10 / 11 x64　·　1.5.0 公开测试版　·　MIT 开源
+Windows 10 / 11 x64　·　1.5.1 公开测试版　·　MIT 开源
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
@@ -45,6 +45,12 @@ Windows 10 / 11 x64　·　1.5.0 公开测试版　·　MIT 开源
 | 在共享备忘录里保存自己的文字 | 点「给自己」，设置专用长口令。密文以 `MJN1.` 开头 |
 | 在另一台设备读自己的备忘录 | 在密笺中点「读信」，或用浏览器[在线读信](https://mijian.fun/read/) · [下载离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html) |
 | 换电脑，沿用原来的好友名片 | 在「我的名片」中打开[密钥迁移](GUIDE.md#换电脑时迁移密钥) |
+
+## 用二维码交换名片
+
+- **分享**　在「我的名片」点「导出二维码」，将 PNG 图片发给好友。二维码只包含公开名片。
+- **识别**　在「通讯录 → 添加联系人」点「识别二维码」选择图片，或按 Win + Shift + S 截取完整二维码，再点「识别剪贴板」。官网查询结果中的密笺二维码也可以识别。
+- **保存**　填写备注，建议通过电话或当面核对安全码，再点「保存联系人」。识别在本机完成，无需联网。每次只截取一张密笺名片，保留四周白边。
 
 ## 用邮箱交换公钥（可选）
 
@@ -135,7 +141,7 @@ Windows 10 / 11 x64　·　1.5.0 公开测试版　·　MIT 开源
 
 ### 密笺目前不能保护什么？
 
-| 风险或需求 | 1.5.0 支持情况 | 对你意味着什么 |
+| 风险或需求 | 1.5.1 支持情况 | 对你意味着什么 |
 | --- | --- | --- |
 | 电脑被植入恶意程序 | ❌ 无法保证 | 恶意程序可能在加密前或解密后读取原文。 |
 | 输入法记录你的明文 | ❌ 无法保证 | 输入法会接触你键入的文字。密笺的「禁止联网」开关无法控制输入法。 |
