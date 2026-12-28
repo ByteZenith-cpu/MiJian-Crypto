@@ -8,21 +8,31 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-Windows 10 / 11 x64　·　1.5.2 公开测试版　·　MIT 开源
+**[Windows 1.5.2 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 Beta 1 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
-[Mac 测试版说明](macos/README.md) · Windows 更新较频繁，Mac 不定期更新，两端版本可能不同步。
+Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
-[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[下载安装版 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases)
+[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases)
 
 第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues/1) · 1 分 38 秒 · 中英字幕
 
 </div>
 
+## Mac 版下载与反馈
+
+[密笺 for Mac 1.5.2 Beta 1 发行说明与校验值](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/tag/mac-v1.5.2-beta.1) · [安装说明](macos/README.md) · [Intel 专用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-x86_64.dmg)
+
+推荐下载页面顶部的通用 DMG。打开后将密笺拖入「应用程序」文件夹。此版本尚未通过 Apple 公证，macOS 可能阻止打开。
+
+我手边没有 Mac 电脑，目前已在云端 Intel Mac 上验证启动和核心功能，Apple 芯片尚未实机验证。如遇问题，欢迎[在 GitHub 反馈](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues/new?title=%5BMac%201.5.2%5D%20)，请注明芯片型号、macOS 版本和操作步骤。请勿上传私钥、迁移码或真实聊天记录。
+
+Windows 版更新较频繁，Mac 版不定期更新，两端版本可能不同步。下文的快捷键以 Windows 为例，Mac 用户请将 Alt 对应为 Option，Ctrl 对应为 Control。
+
 ## 微信里怎么发加密消息？
 
-密笺是一款 Windows 本地文字加密工具。你和好友装好密笺、互换名片后，就能在微信里发加密消息。双方的密笺负责消息正文的端到端加密和解密，微信负责传递密文。它不修改微信客户端，也不会给已有聊天记录加密。
+密笺是一款支持 Windows 和 macOS 的本地文字加密工具。你和好友装好密笺、互换名片后，就能在微信里发加密消息。双方的密笺负责消息正文的端到端加密和解密，微信负责传递密文。它不修改微信客户端，也不会给已有聊天记录加密。
 
 ![密笺悬浮加密栏，点击写信输入原文，点击读信解密已复制的消息](docs/toolbar.png)
 
@@ -68,7 +78,7 @@ Windows 10 / 11 x64　·　1.5.2 公开测试版　·　MIT 开源
 
 ## 第一次给微信好友发加密消息
 
-**想自己先试试？** [下载安装程序](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)，双击安装并打开，点「单机体验」就能试读一条示例消息。
+**想自己先试试？** 从页面顶部下载对应系统的安装包，安装并打开密笺，点「单机体验」就能试读一条示例消息。
 
 ### 1. 互换名片，确认是本人
 
