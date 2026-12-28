@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as temp:
             if native.suffix not in ('.so','.dylib') or native.is_symlink() or 'arm64' in arch(native):continue
             other=Path(temp)/native.relative_to(site)
             if not other.exists():
-                print('Intel-only file:',native)
+                print('No matching arm slice:',native)
                 continue
             out=native.with_suffix('.fat')
             if 'x86_64' in arch(other):

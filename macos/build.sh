@@ -3,8 +3,16 @@ set -euo pipefail
 arch=$(uname -m)
 if [[ ${UNIVERSAL:-0} == 1 ]]; then
   arch=universal
-  lipo -verify_arch x86_64 arm64 "$(python -c 'import sys;print(sys.executable)')"
-  python -m venv .macenv
+  py=$(python -c 'import sys;print(sys.executable)')
+  if ! lipo "$py" -verify_arch x86_64 arm64; then
+    curl -fsSL --retry 3 https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg -o "$RUNNER_TEMP/python.pkg"
+    pkgutil --check-signature "$RUNNER_TEMP/python.pkg" | grep -F 'Developer ID Installer: Python Software Foundation'
+    sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+    py=/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12
+    lipo "$py" -verify_arch x86_64 arm64
+    export SSL_CERT_FILE=/etc/ssl/cert.pem
+  fi
+  "$py" -m venv .macenv
   source .macenv/bin/activate
 fi
 python -m pip install -r macos/requirements.txt
@@ -33,7 +41,7 @@ for path in Path('dist/MiJian.app').rglob('*'):
     if path.is_symlink() or not path.is_file():continue
     with path.open('rb') as source:magic=source.read(4).hex()
     if magic in ('cffaedfe','cafebabe','cafebabf'):
-        sp.run(['lipo','-verify_arch','arm64','x86_64',path],check=True)
+        sp.run(['lipo',path,'-verify_arch','arm64','x86_64'],check=True)
 PY
 fi
 python macos/launch_test.py
