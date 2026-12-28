@@ -6,9 +6,11 @@
 
 **在密笺里写原文，在微信里发密文。好友复制后，点「读信」就能解密。**
 
-MiJian is an open-source Windows app for encrypting text before you send it via WeChat or email.
+MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
 Windows 10 / 11 x64　·　1.5.2 公开测试版　·　MIT 开源
+
+[Mac 测试版说明](macos/README.md) · Windows 更新较频繁，Mac 不定期更新，两端版本可能不同步。
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
