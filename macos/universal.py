@@ -19,7 +19,12 @@ with tempfile.TemporaryDirectory() as temp:
             if native.suffix not in ('.so','.dylib') or native.is_symlink() or 'arm64' in arch(native):continue
             other=Path(temp)/native.relative_to(site)
             if not other.exists():
-                print('No matching arm slice:',native)
+                # Intel CPU accelerators have no ARM wheel counterpart. Use the
+                # library's portable AES and GHASH implementations on both CPUs.
+                if native.name not in ('_raw_aesni.abi3.so','_ghash_clmul.abi3.so'):
+                    raise RuntimeError(f'No matching arm slice: {native}')
+                assert '.macenv' in native.parts
+                native.rename(native.with_suffix('.disabled'))
                 continue
             out=native.with_suffix('.fat')
             if 'x86_64' in arch(other):

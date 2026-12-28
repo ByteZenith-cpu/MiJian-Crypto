@@ -43,7 +43,7 @@ def mac_release(base):
     for release in releases:
         match=re.fullmatch(r'mac-v([0-9]+[.][0-9]+[.][0-9]+)(?:-beta[.]([0-9]+))?',release['tag_name'])
         if not match or release['draft']:continue
-        if not any(a['name']=='MiJian-'+platform.machine()+'.dmg' for a in release['assets']):continue
+        if not any(a['name'] in ('MiJian-'+platform.machine()+'.dmg','MiJian-universal.dmg') for a in release['assets']):continue
         choices.append((upgrade.version(match[1]),int(match[2] or 1000000),release['tag_name']))
     if not choices:raise OSError()
     latest=max(choices)
