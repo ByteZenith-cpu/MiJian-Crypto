@@ -43,7 +43,7 @@ Windows 10 / 11 x64　·　1.4.3 公开测试版　·　MIT 开源
 | 给好友发一条加密消息 | 双方互换名片，点「写信」。密文以 `MJA1.` 开头 |
 | 在邮件或其他聊天软件里用密笺 | 按 Ctrl + Alt + J 打开加密栏，手选联系人，把密文粘贴到正文 |
 | 在共享备忘录里保存自己的文字 | 点「给自己」，设置专用长口令。密文以 `MJN1.` 开头 |
-| 在另一台设备读自己的备忘录 | 复制密文点「读信」，或用[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html) |
+| 在另一台设备读自己的备忘录 | 在密笺中点「读信」，或用浏览器[在线读信](https://mijian.fun/read/) · [下载离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html) |
 | 换电脑，沿用原来的好友名片 | 在「我的名片」中打开[密钥迁移](GUIDE.md#换电脑时迁移密钥) |
 
 ## 第一次给微信好友发加密消息
@@ -90,7 +90,13 @@ Windows 10 / 11 x64　·　1.4.3 公开测试版　·　MIT 开源
 
 ## 加密备忘录怎么跨设备阅读？
 
-点「给自己」，写下正文，设置一个至少 15 个字符的专用长口令。把完整的 `MJN1.` 密文粘贴到备忘录。在另一台 Windows 电脑上复制密文、点「读信」，输入口令即可。也可以在支持 Web Crypto 的浏览器中打开[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html)。
+点「给自己」，写下正文，设置一个至少 15 个字符的专用长口令。把完整的 `MJN1.` 密文粘贴到备忘录。
+
+- **手机或电脑浏览器**：打开[在线读信](https://mijian.fun/read/)，确认地址是 `https://mijian.fun/read/`，粘贴完整密文，输入原口令，点「解密阅读」。页面在浏览器本地解密，加载后可断网使用。
+- **离线阅读**：下载[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-for-Win/releases/latest/download/MiJian-Reader.html)，在支持 Web Crypto 的浏览器中打开。
+- **Windows 客户端**：复制完整密文，点「读信」，输入原口令。
+
+两种网页阅读方式都只支持「给自己」生成的 `MJN1.` 备忘录。好友消息请用密笺客户端读取。**网页无需私钥或密钥迁移码，请勿输入。**
 
 **口令忘记后无法找回。** 请使用难猜的随机长口令，与密文分开保管。公开备忘录的其他人仍能复制、篡改或删除密文。保存后先在另一台设备试读，并保留独立备份。[查看跨设备阅读步骤](GUIDE.md#给自己写加密备忘录)
 
