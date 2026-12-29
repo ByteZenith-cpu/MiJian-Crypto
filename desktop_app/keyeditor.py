@@ -4,11 +4,11 @@ import tkinter as tk
 from tkinter import ttk
 import shortcuts as sc
 
-BLUE='#2527BA'
+BLUE='#4163B6'
 GRAY='#53617A'
 INK='#171E38'
 WHITE='#FFFFFF'
-LIGHT='#E9ECFF'
+LIGHT='#EBF1FC'
 FONT='Microsoft YaHei UI'
 
 class Editor:

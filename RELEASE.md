@@ -10,11 +10,12 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**1.5.2 小栏与公钥续期 · Floating bar and key renewal**
+**Windows 1.5.3 · 可选应用锁**
 
-- 小栏改为「写信 / 读信 / 关闭」。关闭只影响当前小栏，密笺继续运行。
-- 在线分享公钥会记住本机发布记录，剩余 7 天内提示续期。旧版用户输入邮箱后可点「查到期日」。
-- Close the floating bar without quitting. Saved listing details show expiry and a reminder in the last seven days. Use Check expiry to refresh older listings.
+- 在「设置与更新 → 应用锁」设置密笺密码，可选 Windows Hello。默认关闭，开启后启动时需解锁。
+- Alt + L 或托盘右键立即锁定，未保存草稿会丢失。点击浮条写信或读信，解锁后继续操作。
+- 调浅蓝色，补充官方免费说明、隐私政策和法律文件入口。应用锁提供本机界面保护，请妥善保存密码并备份身份。
+- Optional password and Windows Hello app lock. Press Alt + L or lock from the tray. Save drafts before locking.
 
 [密笺官网](https://mijian.fun/)
 

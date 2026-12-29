@@ -1,6 +1,8 @@
 if __name__=='__main__':
     import multiprocessing
     multiprocessing.freeze_support()
+import sys, pathlib
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent/'desktop_app'))
 from i18n import tr
 import i18n
 import sys,os,ctypes as c,threading,queue,time,tempfile,json
@@ -14,6 +16,7 @@ if MAC:
     import mac_native as startup
     from mac_native import Tray
 else:
+    import applock
     import startup
     from tray import Tray
 from core import State,card,code,seal,need,public,norm,encode,raw
@@ -33,8 +36,8 @@ import network
 import keyshare
 from version import VERSION
 HERE=Path(__file__).resolve().parent
-NAV='#10154A'; BLUE='#2527BA'; INK='#171E38'; GRAY='#53617A'; BG='#F2F4FA'; WHITE='#FFFFFF'
-LIGHT='#E9ECFF'; FONT=inputbar.FONT
+NAV='#263D66'; BLUE='#4163B6'; INK='#171E38'; GRAY='#53617A'; BG='#F2F4FA'; WHITE='#FFFFFF'
+LIGHT='#EBF1FC'; FONT=inputbar.FONT
 u=d if MAC else c.windll.user32
 def start(fn):
     threading.Thread(target=fn,daemon=True).start()
@@ -85,25 +88,34 @@ class App:
         if MAC:
             center(r,960,660);r.minsize(900,620)
         else:
-            r.iconbitmap(default=str(HERE/'logo.ico'));center(r,870,586);r.minsize(770,540)
+            r.iconbitmap(default=str(HERE/'logo.ico'));center(r,870,636);r.minsize(800,605)
         r.configure(bg=BG);r.protocol('WM_DELETE_WINDOW',self.minimize)
-        self.build_shell()
+        self.locked=not MAC and 'app_lock' in state.data
+        self.gate=None
+        self.clip_sequence=u.GetClipboardSequenceNumber
+        if self.locked:r.withdraw()
+        else:self.build_shell()
         if not test:
             self.bindings=sc.Bindings(sc.NativeWindow(self.events),self.shortcuts)
             self.shortcuts=self.bindings.values.copy()
         self.memo=self.toolbar=self.result=None
         self.global_bar=tk.BooleanVar(r,value=state.data.get('global_bar',False))
-        self.home()
+        if self.locked:
+            self.gate=applock.Gate(self)
+            if '--startup' not in sys.argv and '--locked' not in sys.argv:self.gate.request()
+        else:self.home()
         if test:return
-        if '--updated' in sys.argv[1:]:
+        if not self.locked and '--updated' in sys.argv[1:]:
             self.status=tr('已更新到 ')+VERSION+tr('，密笺已自动重启。')
             self.settings()
-        elif (self.st.book or '--startup' in sys.argv[1:]) and not self.bindings.missing():r.withdraw()
+        elif not self.locked and (self.st.book or '--startup' in sys.argv[1:]) and not self.bindings.missing():r.withdraw()
         self.toolbar=Toolbar(self)
         self.tray=Tray(self.events,HERE/'logo.ico')
-        if not MAC:start(lambda:tray_thread(self.events,self.tray))
+        if not MAC:
+            applock.register(self)
+            start(lambda:tray_thread(self.events,self.tray))
         r.after(30,self.tick)
-        if '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
+        if not self.locked and '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
             self.start_check=r.after(4200,self.auto_check)
     def build_shell(self):
         r=self.r
@@ -165,6 +177,16 @@ class App:
         self.r.after(35,self.tick)
         while not self.events.empty():
             kind,v=self.events.get()
+            if self.locked:
+                if kind=='quit':self.close();return
+                if kind=='shortcut':
+                    action=self.bindings.action(v)
+                    if action:self.gate.request(action)
+                elif kind in ('open','settings') or (kind=='tray' and not v):self.gate.request(kind)
+                continue
+            if not MAC and (kind=='lock' or (kind=='shortcut' and v==applock.LOCK_SLOT)):
+                applock.lock(self)
+                continue
             if kind=='tray' and not v:self.r.deiconify()
             if kind=='shortcut':
                 v=self.bindings.action(v)
@@ -214,6 +236,7 @@ class App:
                     self.tray.updated(self.item[0]['version'])
                 if self.item and ready and self.r.winfo_viewable() and mb.askyesno(tr('发现新版'),tr('密笺 ')+self.item[0]['version']+'\n'+self.item[0]['notes']+tr('\n\n更新包已验签。立即重启安装？'),parent=self.r):
                     if self.install():return
+        if self.locked:return
         if self.busy and time.monotonic()>=self.update_deadline:
             self.cancel_update(tr('更新超时，请检查网络后重试。'))
         count=u.GetClipboardSequenceNumber()
@@ -225,7 +248,7 @@ class App:
     def layout(self,name,sub):
         self.page=name
         for b in self.main.winfo_children():b.destroy()
-        for key,b in self.nav.items():b.configure(bg='#333A84' if name==key else NAV,fg=WHITE)
+        for key,b in self.nav.items():b.configure(bg='#405989' if name==key else NAV,fg=WHITE)
         text(self.main,name,27,True).pack(fill='x')
         text(self.main,sub,14,False,GRAY).pack(fill='x',pady=(4,18))
     def panel(self):
@@ -238,6 +261,8 @@ class App:
         self.editor=Editor(self)
     def configure_keys(self,values,repeat):
         sc.validate(values)
+        if not MAC and self.st.data.get('app_lock') and 'Alt+L' in values.values():
+            raise ValueError(applock.t('Alt + L 用于锁定密笺。','Alt + L locks MiJian.'))
         def persist():
             account=dict(self.st.data,shortcuts=values.copy(),repeat_write=repeat)
             self.st._write(account)
@@ -556,6 +581,19 @@ class App:
         if self.page==tr('设置与更新'):self.settings()
     def settings(self):
         self.layout(tr('设置与更新'),tr('密笺 Windows  ')+VERSION+tr('    ·    公开测试通道'))
+        links=frame(self.main)
+        links.pack(side='bottom',fill='x')
+        def browse(url):
+            if network.blocked or self.offline.get():return
+            import webbrowser
+            webbrowser.open(url)
+        notice=('Free official app. Report impersonation or deceptive sales.' if i18n.language=='en' else '密笺官方版永久免费。如遇冒充官方收费，请向平台举报卖家。')
+        text(links,notice,13,False,GRAY,wraplength=540).pack(anchor='w')
+        for zh,en,path in [('官方网站','Website',''),('隐私政策','Privacy','privacy'),('法律文件','Legal','legal')]:
+            title=en if i18n.language=='en' else zh
+            tk.Button(links,text=title+' ↗',command=lambda dest=path:browse('https://mijian.fun/'+(dest+'/' if dest else '')),
+                      font=(FONT,-14,'underline'),cursor='hand2',fg=BLUE,bg=BG,bd=0,
+                      state='disabled' if network.blocked else 'normal').pack(side='left',padx=(0,16))
         lang=frame(self.main)
         lang.place(relx=1,y=2,anchor='ne')
         text(lang,'Language',14,True).pack(side='left',padx=8)
@@ -573,6 +611,9 @@ class App:
             b.pack(anchor='w',pady=1)
         edit=button(p,tr('自定义快捷键'),self.edit_shortcuts)
         edit.place(relx=1.0,y=0,anchor='ne')
+        if not MAC:
+            lockbutton=button(p,applock.t('应用锁','App lock'),lambda:applock.configure(self))
+            lockbutton.place(relx=1.0,y=50,anchor='ne')
         self.st.data.setdefault('toolbar',True)
         try:started=startup.enabled()
         except OSError:started=None
@@ -686,8 +727,16 @@ def main():
     if sys.argv[1:2]==['--selftest']:
         import checks
         checks.run();return
-    c.windll.kernel32.CreateMutexW(None,True,'Local\\MiJianDesktop')
-    if c.windll.kernel32.GetLastError()==183:
+    kernel=c.windll.kernel32
+    kernel.CreateMutexW.restype=c.c_void_p
+    kernel.CloseHandle.argtypes=[c.c_void_p]
+    for attempt in range(100 if '--locked' in sys.argv else 1):
+        mutex=kernel.CreateMutexW(None,True,r'Local\MiJianDesktop')
+        if not mutex:return
+        if kernel.GetLastError()!=183:break
+        kernel.CloseHandle(mutex)
+        time.sleep(.05)
+    else:
         if '--startup' not in sys.argv[1:]:u.MessageBoxW(None,tr('密笺正在运行，请从任务栏托盘打开。'),tr('密笺'),64)
         return
     r=tk.Tk()

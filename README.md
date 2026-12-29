@@ -6,9 +6,11 @@
 
 **在密笺里写原文，在微信里发密文。好友复制后，点「读信」就能解密。**
 
+**密笺官方版永久免费。** 如遇冒充官方收费或虚假宣传，请向交易平台举报卖家。[官方网站](https://mijian.fun/)
+
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.5.2 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.5.3 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -19,6 +21,12 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues/1) · 1 分 38 秒 · 中英字幕
 
 </div>
+
+## Windows 1.5.3 应用锁
+
+在「设置与更新 → 应用锁」设置独立密码，可同时允许 Windows Hello。默认关闭，开启后启动需解锁。按 Alt + L 或托盘右键「立即锁定」，会关闭未保存的草稿。锁定后点悬浮栏「写信」「读信」或按快捷键，验证成功后接着操作。仅手动锁定，不会因闲置自动上锁。
+
+这是本机界面访问限制，不能替代 Windows 账户安全或抵御同一账户下的恶意程序。请保管好密码，提前备份身份。Windows Hello 可能允许系统 PIN。
 
 ## Mac 版下载与反馈
 
@@ -155,7 +163,7 @@ Windows 版更新较频繁，Mac 版不定期更新，两端版本可能不同�
 
 ### 密笺目前不能保护什么？
 
-| 风险或需求 | 1.5.2 支持情况 | 对你意味着什么 |
+| 风险或需求 | 1.5.3 支持情况 | 对你意味着什么 |
 | --- | --- | --- |
 | 电脑被植入恶意程序 | ❌ 无法保证 | 恶意程序可能在加密前或解密后读取原文。 |
 | 输入法记录你的明文 | ❌ 无法保证 | 输入法会接触你键入的文字。密笺的「禁止联网」开关无法控制输入法。 |
@@ -177,11 +185,11 @@ Windows 版更新较频繁，Mac 版不定期更新，两端版本可能不同�
 
 | 用途 | 当前实现 |
 | --- | --- |
-| [好友消息](core.py) `MJA1.` | [HPKE 认证模式](https://www.rfc-editor.org/rfc/rfc9180.html)，使用 X25519、HKDF-SHA256 和 ChaCha20-Poly1305 |
-| [个人备忘录](notes.py) `MJN1.` | PBKDF2-HMAC-SHA256（60 万轮）从专用口令派生密钥，使用 AES-256-GCM 加密 |
-| [密钥迁移](migration.py) `.mjb` | AES-128-GCM，每次导出随机生成独立迁移码 |
-| [本机私钥和通讯录](core.py) | 使用当前 Windows 用户的 [DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 保护 |
-| [在线更新](upgrade.py) | 使用 Ed25519 验证更新清单签名，并核对程序的 SHA-256 摘要。安装程序尚无 Windows Authenticode 发布者证书 |
+| [好友消息](desktop_app/core.py) `MJA1.` | [HPKE 认证模式](https://www.rfc-editor.org/rfc/rfc9180.html)，使用 X25519、HKDF-SHA256 和 ChaCha20-Poly1305 |
+| [个人备忘录](desktop_app/notes.py) `MJN1.` | PBKDF2-HMAC-SHA256（60 万轮）从专用口令派生密钥，使用 AES-256-GCM 加密 |
+| [密钥迁移](desktop_app/migration.py) `.mjb` | AES-128-GCM，每次导出随机生成独立迁移码 |
+| [本机私钥和通讯录](desktop_app/core.py) | 使用当前 Windows 用户的 [DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 保护 |
+| [在线更新](desktop_app/upgrade.py) | 使用 Ed25519 验证更新清单签名，并核对程序的 SHA-256 摘要。安装程序尚无 Windows Authenticode 发布者证书 |
 
 加解密在本机完成，消息不经过密笺服务器。HPKE 对[重放的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3)和[前向保密的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4)也适用于当前的好友消息格式。
 

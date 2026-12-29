@@ -1,6 +1,7 @@
 import sys, tempfile, tkinter as tk,os
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'desktop_app'))
 from app import App
 import core,qrshare,notes,migration,keyshare
 assert sys.platform=='darwin' and os.getenv('GITHUB_ACTIONS')=='true'

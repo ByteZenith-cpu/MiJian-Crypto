@@ -3,6 +3,8 @@ import asyncio,sys,tempfile,re,traceback
 from pathlib import Path
 import tkinter as tk
 from PIL import Image,ImageDraw,ImageFont
+import sys, pathlib
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent/'desktop_app'))
 import desktop,core,upgrade
 def rotation_tests(a,b,m,ok):
     def rejects(fn):

@@ -54,7 +54,7 @@ class ContactList:
         self.count=label(top,'',13,GRAY)
         self.count.pack(side='right')
         self.box=tk.Listbox(parent,height=rows,font=(FONT,-16),relief='flat',bg=WHITE,fg=INK,
-            highlightthickness=0,selectbackground='#E9ECFF',selectforeground=BLUE,
+            highlightthickness=0,selectbackground='#EBF1FC',selectforeground=BLUE,
             activestyle='none',exportselection=0)
         scroll=tk.Scrollbar(parent,command=self.box.yview)
         scroll.pack(side='right',fill='y')

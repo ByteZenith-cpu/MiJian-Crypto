@@ -113,8 +113,12 @@ class Toolbar:
             # Never route a click to a different session after switching windows.
             if sys.platform!="darwin" and d.foreground()!=h:return
             self.hide()
+            if getattr(self.app,'locked',False):
+                self.app.gate.request('B' if e.x<96 else 'C')
+                return
             if e.x<96:self.app.write_to(h)
             else:self.app.decrypt()
+        elif getattr(self.app,"locked",False):self.app.gate.request()
         elif self.target:
             from tkinter import messagebox
             a=self.app

@@ -9,7 +9,7 @@ import shortcuts as sc
 from cipherbox import CipherBox
 from core import seal,card,need
 
-BLUE='#272CC4'
+BLUE='#4163B6'
 INK='#131C40'
 GRAY='#566280'
 RED='#A62C3A'

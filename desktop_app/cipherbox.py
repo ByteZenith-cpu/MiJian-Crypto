@@ -5,7 +5,7 @@ import sys
 if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
 
-BLUE='#272CC4'
+BLUE='#4163B6'
 FONT='Microsoft YaHei UI'
 
 class CipherBox(tk.Frame):
@@ -30,7 +30,7 @@ class CipherBox(tk.Frame):
         row=tk.Frame(self,bg='white')
         row.pack(fill='x',pady=(6,0))
         for title,fn,primary in [(tr('再次复制'),self.copy,True),(tr('全选'),self.select_all,False)]:
-            tk.Button(row,text=title,command=fn,bg=BLUE if primary else '#E9ECFF',
+            tk.Button(row,text=title,command=fn,bg=BLUE if primary else '#EBF1FC',
                       fg='white' if primary else BLUE,cursor='hand2',font=(FONT,-13,'bold'),
                       padx=11,pady=3,bd=0,relief='flat').pack(side='right',padx=(6,0))
         self.status=tk.Label(row,text=tr('正在复制…'),font=(FONT,-13),fg=BLUE,bg='white',

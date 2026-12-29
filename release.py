@@ -3,6 +3,7 @@ import sys,os,json,hashlib,base64
 from pathlib import Path
 from Crypto.PublicKey import ECC
 from Crypto.Signature import eddsa
+sys.path.insert(0,str(Path(__file__).resolve().parent/'desktop_app'))
 from core import protect,need
 from version import VERSION
 root=Path(__file__).resolve().parent
