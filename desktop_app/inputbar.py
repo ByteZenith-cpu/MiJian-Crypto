@@ -1,6 +1,7 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
 from i18n import tr
 import tkinter as tk
+import groupview
 from PIL import ImageTk,Image
 import sys
 if sys.platform=='darwin':import mac_native as d
@@ -58,7 +59,7 @@ def notice(app,message,anchor):
     w.after(2200,w.destroy)
     return w
 
-def read_bar(app,author,body,h):
+def read_bar(app,author,body,h,group=None):
     w,head=surface(app,d.input_anchor(h))
     label(head,tr('15 秒  ·  Esc'),12).pack(side='right')
     label(head,author,14,INK,True,wraplength=280,justify='left').pack(side='left')
@@ -67,6 +68,13 @@ def read_bar(app,author,body,h):
     t.insert('1.0',body)
     t.config(state='disabled')
     t.pack(fill='x',padx=9,pady=(1,9))
+    if group:
+        row=tk.Frame(w,bg=WHITE);row.pack(fill='x',padx=10,pady=(0,8))
+        def reply():
+            w.destroy()
+            groupview.choose(app,lambda g:app.compose(g) if g else None,group)
+        tk.Button(row,text=groupview.lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
+        label(row,groupview.summary(app.st,group),12,wraplength=330,justify='left').pack(side='left')
     t.bind('<<Copy>>',lambda e:'break')
     w.bind('<Escape>',lambda e:w.destroy())
     w.after(15000,w.destroy)
@@ -104,6 +112,7 @@ class InputBar:
         menu.add_command(label=tr('搜索联系人…'),command=lambda:w.after_idle(self.search))
         menu.add_command(label=tr('框选姓名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
         menu.add_command(label=tr('＋ 添加联系人'),command=lambda:w.after_idle(self.add))
+        menu.add_command(label=groupview.lang('群聊 · 选成员…','Group message…'),command=lambda:w.after_idle(self.groups))
         menu.add_separator()
         for person in sorted(app.st.book)[:12]:
             menu.add_command(label=person,command=lambda n=person:self.select(n))
@@ -171,6 +180,13 @@ class InputBar:
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
 
     def select(self,name,previous=False):
+        if isinstance(name,groupview.Group):
+            self.name,self.token=name.name,name
+            self.pick.config(text=groupview.lang('群 · ','Group · ')+name.name+' ▾')
+            self.hint.config(text=groupview.summary(self.app.st,name),fg=BLUE,wraplength=190)
+            self.action.config(text=groupview.lang('群加密','Encrypt')+self.key_hint)
+            self.validate()
+            return
         dest=self.app.st.book[name]
         self.name,self.token=name,dest['card']
         self.pick.config(text=name+' ▾')
@@ -213,6 +229,10 @@ class InputBar:
             d.position_bar(self.win,self.win.anchor)
         self.draft.see('insert')
 
+    def groups(self):
+        current=self.token if isinstance(self.token,groupview.Group) else None
+        self.open_picker(lambda done:groupview.choose(self.app,done,current))
+
     def search(self):
         self.open_picker(self.app.find_contact)
 
@@ -252,14 +272,19 @@ class InputBar:
         try:
             st=self.app.st
             peer=st.book.get(self.name,{})
-            need(peer.get('card')==self.token and self.identity==card(st.me))
+            group=isinstance(self.token,groupview.Group)
+            need(self.identity==card(st.me))
+            if not group:need(peer.get('card')==self.token)
             body=self.validate()
             if self.action['state']=='disabled':return 'break'
-            encrypted=seal(body,self.token,st.me)
+            if group:
+                encrypted=groupview.encrypt(st,self.token,body)
+            else:encrypted=seal(body,self.token,st.me)
         except Exception:
-            self.hint.config(text=tr('未完成，请检查名片及正文'),fg=RED)
+            self.hint.config(text=groupview.lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,groupview.Group) else tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
-        try:st.remember(self.token)
+        try:
+            if not group:st.remember(self.token)
         except OSError:pass
         anchor=self.win.anchor
         self.close()

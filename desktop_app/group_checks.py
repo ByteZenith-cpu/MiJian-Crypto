@@ -1,0 +1,93 @@
+from pathlib import Path
+import tempfile,tkinter as tk
+from unittest.mock import patch
+from types import SimpleNamespace
+import core,groupview,groupmail
+from app import App
+
+def reject(fn):
+    try:fn()
+    except ValueError:return
+    raise AssertionError('unexpected success')
+
+def children(parent):
+    for w in parent.winfo_children():
+        yield w
+        yield from children(w)
+def button(parent,title):
+    return next(b for b in children(parent) if isinstance(b,(tk.Button,tk.Radiobutton)) and b['text']==title)
+
+def run():
+    with tempfile.TemporaryDirectory() as tmp:
+        states=[core.State(Path(tmp)/str(i)) for i in range(11)]
+        a,b,*_=states
+        for n,s in enumerate(states[1:10]):a.add('群友'+str(n+1),core.card(s.me))
+        cards=tuple(core.card(s.me) for s in states[1:10])
+        for count,cap in ((3,5),(5,5),(6,10),(10,10)):
+            body='群'*400
+            token=groupmail.seal_group(body,cards[:count-1],a.me,cap)
+            assert len(token)<=3300
+            for person in states[:count]:
+                assert person.decrypt(token)[1]==body
+            reject(lambda:states[count].decrypt(token))
+            _,text,roster=groupview.open_message(b,token)
+            assert len(roster.others)==count-1 and roster.limit==cap
+            reply=groupview.encrypt(b,roster,'收到！')
+            for person in states[:count]:assert person.decrypt(reply)[1]=='收到！'
+            reject(lambda:states[count].decrypt(reply))
+            raw=bytearray(core.decode(token[5:]))
+            for pos in (0,32,33,len(raw)//2,-33,-1):
+                edited=raw.copy();edited[pos]^=1
+                reject(lambda:a.decrypt('MJG1.'+core.encode(edited)))
+        for bad in (cards[:1],cards[:5],cards[:1]*2,(cards[0],core.card(a.me))):
+            reject(lambda:groupmail.seal_group('a',bad,a.me))
+        import groupcard
+        for limit in (5,10):
+            label='读书会'+str(limit)
+            invite,item=groupcard.invite(a,label,cards[:limit-1],limit,{})
+            for person in states[1:limit]:
+                before=person.book.copy()
+                groupcard.receive(person,invite,lambda *x:False)
+                groupcard.receive(person,invite,lambda *x:False)
+                after=core.State(person.path.parent)
+                assert after.book==before and len(after.data['groups'][label]['cards'])==limit-1
+            reject(lambda:groupcard.receive(states[-1],invite,lambda *x:True))
+            reject(lambda:groupcard.receive(b,invite[:-5]+'AAAAA',lambda *x:True))
+            newer,_=groupcard.invite(a,label,cards[:2],limit,item)
+            groupcard.receive(b,newer,lambda *x:False)
+            assert b.data['groups'][label]['rev']==1
+            groupcard.receive(b,newer,lambda *x:True)
+            groupcard.receive(b,invite,lambda *x:True)
+            assert b.data['groups'][label]['rev']==2
+        b.rotate(keep_old=True)
+        assert groupview.open_message(b,token)[2] is None
+        r=tk.Tk();r.withdraw()
+        app=App(r,a,True)
+        app.group_contacts();r.update_idletasks()
+        app.groups();r.update_idletasks()
+        w=next(x for x in r.winfo_children() if isinstance(x,tk.Toplevel))
+        button(w,'最多 10 人').invoke()
+        for i in range(9):
+            next(x for x in children(w) if isinstance(x,tk.Button) and x['text'].startswith('＋  群友')).invoke()
+        button(w,'最多 5 人').invoke()
+        assert button(w,'写群信')['state']=='disabled'
+        button(w,'最多 10 人').invoke()
+        box=next(x for x in children(w) if x.winfo_class()=='TCombobox')
+        box.set('项目小组')
+        button(w,'保存名单').invoke()
+        assert len(core.State(a.path.parent).data['groups']['项目小组']['cards'])==9
+        r.update_idletasks()
+        assert button(w,'写群信').winfo_ismapped()
+        button(w,'写群信').invoke()
+        bar=app.writer.input_bar
+        bar.draft.insert('1.0','测试群信')
+        bar.validate()
+        app.copy=lambda s:None
+        with patch.object(app,'clipboard_matches',return_value=True):
+            bar.send()
+        assert a.decrypt(bar.output.token)[1]=='测试群信'
+        app.decrypt(bar.output.token)
+        button(app.popup,'回复全群').invoke()
+        r.update_idletasks()
+        r.destroy()
+        print('PASS MJG1, 3/5/6/10 members, reply-all, outsiders, tamper, limits, history, GUI')

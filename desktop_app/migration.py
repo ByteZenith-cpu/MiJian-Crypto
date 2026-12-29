@@ -100,7 +100,9 @@ class ImportPlan:
             known.add(token)
     def commit(self,state):
         need(self.original==state.data['key'],tr('本机身份有变化，请重新导入'))
-        account=dict(state.data,key=self.current,previous=self.previous,book=self.book)
+        from core import card
+        groups={k:dict(v,local=v.get('local',card(state.me))) for k,v in state.data.get('groups',{}).items()}
+        account=dict(state.data,key=self.current,previous=self.previous,book=self.book,groups=groups)
         account.pop('last_recipient',None)
         state._write(account)
         state.data,state.me,state.book=account,self.me,self.book

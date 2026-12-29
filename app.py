@@ -125,7 +125,7 @@ class App:
         tk.Label(brand,image=self.icon,bd=0,bg=NAV).pack(side='left')
         text(brand,tr('密笺'),21 if i18n.language=='en' else 25,True,WHITE).pack(side='left',padx=12)
         self.nav={}
-        for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]:
+        for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(self.group_title(),self.group_contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]:
             b=button(side,title,fn);b.configure(anchor='w',padx=19,pady=12);b.pack(fill='x',padx=14,pady=3);self.nav[title]=b
         if i18n.language=='zh':
             self.nav['设置与更新'].configure(text='设置与更新  /  EN',padx=11)
@@ -244,7 +244,7 @@ class App:
             self.last=count
             if self.st.data['auto'] and not self.writer and not self.r.grab_current() and d.foreground():
                 s=d.clipboard()
-                if s.startswith(('MJA1.','MJK1.')):self.decrypt(s,True)
+                if s.startswith(('MJA1.','MJK1.','MJG1.','MGC1.','MGC2.','MGC3.','🔐 密笺 · 加密群名片','🔐 密笺 · 群名单更新','🔑 密笺 · 成员换钥申请')):self.decrypt(s,True)
     def layout(self,name,sub):
         self.page=name
         for b in self.main.winfo_children():b.destroy()
@@ -320,6 +320,73 @@ class App:
         for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(tr('单机体验'),self.demo)]:
             button(bar,title,action).pack(side='left',padx=(0,7))
         text(bar,tr('已保存 %d 位联系人')%len(self.st.book),13,False,GRAY).pack(side='right')
+    def group_title(self):
+        return keyshare.lang('群聊','Groups')
+
+    def group_contacts(self):
+        import groupview
+        self.layout(self.group_title(),keyshare.lang('读信识别 MGC1 群名片、MGC2 完整名单更新和 MGC3 换钥申请。','Read an MGC1. invitation to save a group separately.'))
+        row=frame(self.main);row.pack(fill='x',pady=(0,10))
+        button(row,keyshare.lang('个人联系人','People'),self.contacts).pack(side='left')
+        button(row,keyshare.lang('＋ 创建群聊','New group'),self.groups,True).pack(side='right')
+        button(row,keyshare.lang('读取群名片','Read invitation'),self.decrypt).pack(side='right',padx=8)
+        p=self.panel()
+        listing=tk.Listbox(p,height=7,exportselection=False,font=(FONT,-16),bg='#F4F7FD',fg=INK,bd=0,highlightthickness=0)
+        listing.pack(fill='x')
+        groups=self.st.data.get('groups',{})
+        keys=sorted(groups)
+        detail=text(p,'',14,False,GRAY,wraplength=520)
+        detail.pack(fill='x',pady=9)
+        def selected():
+            if listing.curselection():return keys[listing.curselection()[0]]
+        def refresh(event=None):
+            k=selected()
+            if not k:
+                detail.config(text=keyshare.lang('还没有群聊。创建群聊或复制朋友发来的群名片。','Create a group or read an invitation.'))
+                return
+            v=groups[k]
+            owner=v.get('owner')
+            source=(keyshare.lang('我是群主','Owner') if owner==card(self.st.me) else self.st.author(owner))+' · ' if owner else ''
+            if v.get('pending'):source=keyshare.lang('待更新 · ','Pending · ')+source
+            detail.config(text=source+groupview.summary(self.st,groupview.Group(k,v['cards'],v['limit'])))
+        def choose(event=None):
+            k=selected()
+            if not k:return
+            if self.writer:return self.writer.lift()
+            v=groups[k]
+            groupview.choose(self,lambda g:self.compose(g) if g else None,groupview.Group(k,tuple(v['cards']),v['limit']))
+        for k in keys:
+            v=groups[k]
+            listing.insert('end',f"  {k}     {len(v['cards'])+1}/{v['limit']}   "+(f"V{v['rev']}  ·  {v['gid'][:8]}" if v.get('gid') else ''))
+        if keys:listing.selection_set(0)
+        listing.bind('<<ListboxSelect>>',refresh)
+        listing.bind('<Double-1>',choose)
+        refresh()
+        if keys:
+            import groupcard
+            actions=frame(p);actions.pack(fill='x')
+            button(actions,keyshare.lang('查看成员 / 写群信','Members / Write'),choose,True).pack(side='left')
+            def manage():
+                k=selected()
+                if not k:return
+                if groups[k].get('owner')==card(self.st.me):groupcard.resend(self,k)
+                else:groupcard.start_request(self,k)
+            manage_btn=button(actions,'',manage)
+            manage_btn.pack(side='left',padx=6)
+            def caption(event=None):
+                k=selected()
+                if not k:return
+                manage_btn.config(text=keyshare.lang('重发当前完整名单','Resend roster') if groups[k].get('owner')==card(self.st.me) else keyshare.lang('申请更换我的公钥','Change my key'))
+            listing.bind('<<ListboxSelect>>',caption,add='+')
+            caption()
+
+    def groups(self):
+        if self.writer:
+            self.writer.input_bar.groups()
+            return
+        import groupview
+        groupview.choose(self,lambda group:self.compose(group) if group else None)
+
     def demo(self):
         self.decrypt(seal(tr('明天下午三点见面。☕️'),card(self.st.me),self.st.me))
     def contacts(self,selected=None):
@@ -327,7 +394,8 @@ class App:
         row=frame(self.main);row.pack(fill='x',pady=(0,10))
         button(row,tr('＋ 添加联系人'),self.add,True).pack(side='right')
         button(row,keyshare.lang('邮箱查找','Find by email'),lambda:keyshare.show(self,True)).pack(side='right',padx=8)
-        text(row,tr('共 %s 人')%len(self.st.book),16,True).pack(side='left')
+        text(row,keyshare.lang('个人 ','People ')+str(len(self.st.book)),15,True).pack(side='left')
+        button(row,self.group_title()+' '+str(len(self.st.data.get('groups',{}))),self.group_contacts).pack(side='left',padx=8)
         if not self.st.book:
             p=self.panel();text(p,tr('还没有联系人'),18,True).pack(anchor='w')
             text(p,tr('请好友打开「我的名片」，把 MJC1. 开头的文字发给你。'),14,False,GRAY).pack(anchor='w',pady=10);return
@@ -545,13 +613,29 @@ class App:
         if not quiet and content.startswith(notes.PREFIX):
             self.personal(content)
             return
-        try:author,plain=self.st.decrypt(content)
+        content=content.replace('\r\n','\n')
+        if content.strip().startswith(('MGC1.','MGC2.','MGC3.','🔐 密笺 · 加密群名片','🔐 密笺 · 群名单更新','🔑 密笺 · 成员换钥申请')):
+            import groupcard
+            groupcard.handle(self,content,quiet)
+            return
+        group=None
+        try:
+            if content.strip().startswith('MJG1.'):
+                import groupview
+                author,plain,group=groupview.open_message(self.st,content.strip())
+            else:author,plain=self.st.decrypt(content)
         except Exception:
+            if not quiet and content.strip().startswith('MJG1.'):
+                mb.showwarning('MiJian',keyshare.lang('无法读群信。请确认你在收件名单中，密文完整且名片未更换。','Cannot open group message. Check membership, key and ciphertext.'))
+                return
             if not quiet:mb.showwarning(tr('未能解密'),tr('请复制完整的 MJN1. 备忘录，或发给本机的 MJA1. / MJK1. 密文。'))
             return
         self.clear_result()
         if self.popup and self.popup.winfo_exists():self.popup.destroy()
-        self.popup=inputbar.read_bar(self,author,plain,d.foreground())
+        if content.strip().startswith('MJG1.'):author=keyshare.lang('群信 · ','Group · ')+author
+        if group:
+            self.popup=inputbar.read_bar(self,author,plain,d.foreground(),group)
+        else:self.popup=inputbar.read_bar(self,author,plain,d.foreground())
     def auto_check(self):
         self.start_check=None
         if self.st.data.get('updates') and not network.blocked:self.check()

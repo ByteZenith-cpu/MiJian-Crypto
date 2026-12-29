@@ -55,6 +55,9 @@ def seal(body,to,me):
     return 'MJA1.'+encode(raw(me)+ctx.enc+ctx.seal(data))
 def read(token,me):
     token=token.strip()
+    if token.startswith('MJG1.'):
+        from groupmail import read_group
+        return read_group(token,me)
     prefix=token[:5]
     need(len(token)<=2048 and prefix in ('MJK1.','MJA1.'),tr('请先复制整条 MJA1. 或 MJK1. 密文'))
     packet=decode(token[5:]); sender=None
@@ -120,7 +123,8 @@ class State:
         identity=DH.import_x25519_private_key(key)
         new_card=card(identity)
         need(new_card!=card(self.me),tr('生成失败，请重试'))
-        account=dict(self.data,key=encode(key),previous=previous)
+        groups={k:dict(v,local=v.get('local',card(self.me))) for k,v in self.data.get('groups',{}).items()}
+        account=dict(self.data,key=encode(key),previous=previous,groups=groups)
         self._write(account)
         self.data,self.me=account,identity
         return new_card

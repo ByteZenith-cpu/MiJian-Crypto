@@ -10,14 +10,15 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-**Windows 1.5.3 · 可选应用锁**
+**Windows 1.5.4 · 离线群聊与成员换钥**
 
-- 在「设置与更新 → 应用锁」设置密笺密码，可选 Windows Hello。默认关闭，开启后启动时需解锁。
-- Alt + L 或托盘右键立即锁定，未保存草稿会丢失。点击浮条写信或读信，解锁后继续操作。
-- 调浅蓝色，补充官方免费说明、隐私政策和法律文件入口。应用锁提供本机界面保护，请妥善保存密码并备份身份。
-- Optional password and Windows Hello app lock. Press Alt + L or lock from the tray. Save drafts before locking.
+- 3–5 人或 3–10 人共享一条加密消息。群名片独立保存在群聊通讯录。
+- 群主每次发布完整名单，支持跨版本更新。回复旧群信时使用本机已确认的新名单。
+- 成员可私发换钥申请，群主核对后再向全群发布完整名单。
+- 全员需使用支持群聊的 Windows 版。离线名单不会随微信退群自动同步。群聊功能尚未经过独立安全审计。
+- Windows group messaging for 3–10 people. Owners share full roster updates. Members can request key changes. Verify recipients before sending.
 
-[密笺官网](https://mijian.fun/)
+[群聊图文说明](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.5.4/docs/GROUP-154.md) · [密笺官网](https://mijian.fun/)
 
 **升级会保留身份和通讯录。** 已有联系人时默认在托盘运行，点密笺图标打开管理页。旧版用户也可在「设置与更新」检查更新。
 
