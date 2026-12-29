@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.5.2",
-  "size": 25784151,
+  "version": "1.5.3",
+  "size": 25803044,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "4fffcf43f5a44d3fee274e3a31a9459f21c06561c9c3f96be78d38aa785e69e8",
-  "setup_sha256": "b8cd08895fc5bf89f915a451495d60a5c6655a54eec3768182a0632328e6c65f",
-  "notes": "小栏可直接关闭，记住公钥到期日。Close the floating bar and remember key expiry."
+  "sha256": "61385dbb58bd55c89a375e9cc64b7d04e4733c166d42684efaadab7157e00064",
+  "setup_sha256": "5f186777d2ca0f96785335ed17a11ede9bf5f8b1d8a121a0f6d294c4d7a3fba3",
+  "notes": "新增可选密码与 Windows Hello 应用锁，Alt + L 手动锁定。Optional app lock."
 }
