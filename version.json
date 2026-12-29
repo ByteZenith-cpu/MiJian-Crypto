@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.5.3",
-  "size": 25803044,
+  "version": "1.5.4",
+  "size": 25842745,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "61385dbb58bd55c89a375e9cc64b7d04e4733c166d42684efaadab7157e00064",
-  "setup_sha256": "5f186777d2ca0f96785335ed17a11ede9bf5f8b1d8a121a0f6d294c4d7a3fba3",
-  "notes": "新增可选密码与 Windows Hello 应用锁，Alt + L 手动锁定。Optional app lock."
+  "sha256": "7fcfd6ed16b0536d19694127dd04ed26e2be1ac83871003ec5a1e3bd4671d587",
+  "setup_sha256": "95477ec9a16c13865825096e463474d781288b7198b1331e8126cdd0802e07f6",
+  "notes": "离线群聊、完整名单更新和成员换钥。Group messages, roster updates and key changes."
 }
