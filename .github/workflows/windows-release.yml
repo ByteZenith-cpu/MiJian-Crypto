@@ -16,7 +16,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-          REPLACE: ${{ github.event.forced }}
         shell: bash
         run: |
           set -euo pipefail
@@ -41,9 +40,9 @@ jobs:
           pathlib.Path("SHA256SUMS.txt").write_text("\n".join(sums)+"\n")
           PY
           minor="$(echo "${TAG#v}" | cut -d. -f1-2)"
-          if [[ "$REPLACE" == "true" ]]; then
-            gh release view "$TAG" --repo "$REPO" --json tagName,isDraft,isPrerelease \
-              --jq 'select(.isDraft == false and .isPrerelease == false) | .tagName' | grep -Fx "$TAG"
+          if [[ "$TAG" == "v1.6.9" ]]; then
+            release_id="$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.id')"
+            [[ "$release_id" == "504573677" ]]
             gh release upload "$TAG" --repo "$REPO" --clobber \
               channel/MiJian-Setup.exe channel/MiJian.exe SHA256SUMS.txt channel/version.json channel/version.sig
             gh release edit "$TAG" --repo "$REPO" --notes-file source/RELEASE.md
