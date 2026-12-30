@@ -62,9 +62,9 @@
 - [`notify(a, msg)`](../desktop_app/account.py#L23)
 - [`persist(a, data)`](../desktop_app/account.py#L27)
 - [`start(a, op, done, data=None, **args)`](../desktop_app/account.py#L30)
-- [`run(a, restore=False, auto=False)`](../desktop_app/account.py#L59)
-- [`startup(a)`](../desktop_app/account.py#L96)
-- [`show(a)`](../desktop_app/account.py#L99)
+- [`run(a, restore=False, auto=False)`](../desktop_app/account.py#L62)
+- [`startup(a)`](../desktop_app/account.py#L103)
+- [`show(a)`](../desktop_app/account.py#L106)
 
 ## desktop_app/account_worker.py
 
@@ -127,7 +127,10 @@
 
 ## desktop_app/cloud.py
 
-- [`sync(st, restore=False)`](../desktop_app/cloud.py#L8)
+### LegacyBackup
+
+
+- [`sync(st, restore=False, *, upgrade_legacy=False)`](../desktop_app/cloud.py#L11)
 
 ## desktop_app/compact_widgets.py
 

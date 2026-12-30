@@ -23,6 +23,7 @@ def request(path,c,**data):
         errors={401:('登录过期，请重新登录','Session expired. Sign in again'),
                 403:('验证码无效或过期','Invalid or expired code'),
                 409:('其他设备刚刚更新，请一分钟后重试','Conflict. Retry in one minute'),
+                426:('请升级客户端后再同步','Update the app before syncing'),
                 429:('请求过于频繁，请稍后再试','Rate limited. Please wait'),
                 507:('共享空间已满，请联系管理员','Shared storage full. Contact administrator'),
                 413:('超过云端容量，原备份与本地记录均已保留','Cloud quota exceeded. Local data and prior backup retained.')}

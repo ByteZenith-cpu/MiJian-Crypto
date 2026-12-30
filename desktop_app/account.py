@@ -49,6 +49,9 @@ def start(a,op,done,data=None,**args):
             ok,result=rx.recv() if rx.poll() else (False,L('操作超时','Timeout'))
         except EOFError:ok,result=False,L('操作中断','Interrupted')
         stop(a)
+        if not ok and result=='legacy_backup':
+            a.legacy_email=data['email']
+            return notify(a,L('旧备份请先在原电脑同步，或点「导入旧码」。','Sync on your original PC or import the legacy key.'))
         if not ok:return notify(a,result)
         try:done(result)
         except Exception:notify(a,L('无法保存，请检查磁盘和数据。','Could not save. Check data and disk.'))
@@ -65,7 +68,9 @@ def run(a,restore=False,auto=False):
     a.cloud_started=True
     if time.time()-c.get('attempt',0)<60:return notify(a,L('两次同步请间隔 60 秒','Wait 60 seconds between syncs'))
     if getattr(a,'cloud_job',None):return
-    if not c.get('recovery'):return notify(a,L('请先点「恢复码」，新电脑请输入原恢复码。','Set your recovery key first.'))
+    if c.get('recovery') and not restore:
+        if auto:return notify(a,L('请手动同步一次以升级旧备份','Sync manually to upgrade your backup'))
+        if not mb.askyesno(title(),L('升级后，凭邮箱验证码即可在其他电脑恢复云端备份。云端服务可解密备份。继续？','After upgrading, email sign-in can restore this backup. The service can decrypt it. Continue?'),parent=a.r,default='no'):return
     if not restore and not any(c.get(k) for k in ('identity','book','groups')):
         return notify(a,L('请先选择同步内容','Select data to sync'))
     c['attempt']=time.time()
@@ -74,7 +79,8 @@ def run(a,restore=False,auto=False):
     def done(result):
         if original!=cloud.fingerprint(a.st.data):return notify(a,L('本机数据已变动，请重新同步','Local changes detected. Sync again'))
         if restore:
-            plan=migration.ImportPlan(a.st,result,c['recovery'])
+            blob,backup_key=result
+            plan=migration.ImportPlan(a.st,blob,backup_key)
             if mb.askyesno(title(),L('请核对本机和云端安全码。恢复云端身份？','Check local and cloud codes. Restore identity?')+'\n\n'+code(card(a.st.me))+'\n→ '+plan.fingerprint,parent=a.r,default='no'):
                 if not a.locked and original==cloud.fingerprint(a.st.data):
                     plan.commit(a.st)
@@ -88,10 +94,11 @@ def run(a,restore=False,auto=False):
             if a.locked or original!=cloud.fingerprint(a.st.data):return
             updated['groups']=result['groups']
         persist(a,updated)
+        a.legacy_email=None
         if a.page==a.group_title():a.group_contacts()
         notify(a,L('同步完成','Synced'))
     snapshot={k:a.st.data[k] for k in ('key','book','cloud','previous','groups') if k in a.st.data}
-    start(a,'restore' if restore else 'sync',done,snapshot)
+    start(a,'restore' if restore else 'sync',done,snapshot,upgrade_legacy=not auto)
 
 def startup(a):
     if not getattr(a,'locked',True) and a.st.data.get('cloud',{}).get('startup'):run(a,auto=True)
@@ -130,6 +137,7 @@ def show(a):
             except ValueError:return notify(a,L('请填写有效邮箱','Enter a valid email'))
             a.cloud_email=mail
             def signed(result):
+                a.legacy_email=None
                 persist(a,dict(a.st.data,cloud=dict(email=mail,token=result['token'],limit=result.get('limit'))))
                 notify(a,L('已登录，请选择同步内容。','Signed in. Choose what to sync.'))
             def sent(_):
@@ -163,7 +171,7 @@ def show(a):
     tk.Label(directory,text=L('登录不会自动发布 · ','Not auto-published · ')+keyshare.KEY_URL,bg=WHITE,fg=INK,font=(FONT,-13)).pack(side='left')
     def toggle(k,v):
         if v.get() and k=='identity':
-            msg=L('包括当前和旧私钥。泄露可能导致身份被冒用、历史消息被读取。云端存储有风险。确认自愿加密上传？','Includes current and past private keys. Exposure risks impersonation and past messages. Accept cloud storage risk?')
+            msg=L('包括当前和旧私钥。云端服务可解密备份，能登录你邮箱的人也能恢复私钥、冒充你或读取旧消息。确认加密上传？','The service can decrypt current and past private keys. Anyone with access to your email can restore them, impersonate you or read old messages. Upload?')
             if not mb.askyesno(title(),msg,parent=a.r,default='no'):
                 v.set(False)
                 return
@@ -173,19 +181,13 @@ def show(a):
         v=tk.BooleanVar(p,c.get(k,False))
         tk.Checkbutton(p,text=caption,variable=v,command=lambda k=k,v=v:toggle(k,v),bg=WHITE,fg=RED if k=='identity' else INK,font=(FONT,-14)).pack(anchor='w')
     def recovery():
-        if c.get('recovery'):
-            return mb.showinfo(title(),L('请离线保管，勿分享。','Store offline. Never share.')+'\n'+c['recovery'],parent=a.r)
-        new=mb.askyesnocancel(title(),L('首次使用？选“是”生成恢复码。换电脑请选择“否”，输入原恢复码。','First time? Yes generates a key. On another PC select No and enter your existing key.'),parent=a.r)
-        if new is None:return
-        value=secrets.token_hex(32) if new else simpledialog.askstring(title(),L('输入 64 位恢复码','Enter 64 hex characters'),show='*',parent=a.r)
+        value=simpledialog.askstring(title(),L('仅用于旧备份，请输入原来的 64 位恢复码','For legacy backups only. Enter the original 64-character key.'),show='*',parent=a.r)
         if not value:return
         try:
             if len(value)!=64 or len(bytes.fromhex(value))!=32:raise ValueError()
         except ValueError:return notify(a,L('恢复码格式不正确','Invalid recovery key'))
-        if new and not mb.askokcancel(title(),L('请抄下并离线保存。丢失后无法找回。','Write down and store offline. Cannot be recovered.')+'\n\n'+value,parent=a.r):return
-        c['recovery']=value.lower()
-        a.st.save()
-        notify(a,L('已设置，请妥善保管恢复码','Recovery key saved'))
+        a.st.commit(dict(a.st.data,cloud=dict(c,recovery=value.lower())))
+        notify(a,L('已导入旧码，请点立即同步','Legacy key imported. Select Sync now.'))
     def leave(op):
         if getattr(a,'cloud_job',None):return
         if op=='delete' and not mb.askyesno(title(),L('删除全部云端备份并退出所有设备？本机数据与公开目录不变。','Delete all cloud backups and sign out everywhere? Local data and public directory remain.'),parent=a.r,default='no'):return
@@ -194,16 +196,16 @@ def show(a):
             data.pop('cloud',None)
             persist(a,data)
             notify(a,'')
-        if op in ('local','logout') and c.get('recovery') and not mb.askyesno(title(),L('退出会清除本机保存的恢复码。已单独保存恢复码？','Signing out removes the recovery key. Have you saved it?'),parent=a.r,default='no'):return
+        if op in ('local','logout') and c.get('recovery') and not mb.askyesno(title(),L('退出会清除本机保存的旧恢复码。请先完成旧备份升级或另存旧码。继续退出？','Signing out removes the recovery key. Have you saved it?'),parent=a.r,default='no'):return
         if op=='local':clear(None)
         else:start(a,op,clear)
     r=row()
     btn(r,L('立即同步','Sync now'),lambda:run(a),True)
-    btn(r,L('恢复码','Recovery key'),recovery)
+    if not c.get('recovery') and getattr(a,'legacy_email',None)==c['email']:btn(r,L('导入旧码','Legacy key'),recovery)
     btn(r,L('恢复云端身份','Restore identity'),lambda:run(a,True))
     r=row()
     btn(r,L('退出登录','Sign out'),lambda:leave('logout'))
     btn(r,L('退出其他设备','Sign out others'),lambda:start(a,'others',lambda _:notify(a,L('已退出其他设备','Other devices signed out'))))
     btn(r,L('删除云端备份','Delete cloud data'),lambda:leave('delete'))
     btn(r,L('本机退出','Local logout'),lambda:leave('local'))
-    line(L('关闭同步不会删除备份。退出前请保管恢复码。本机退出不会撤销服务器会话。','Disabling sync keeps backups. Save recovery key before logout. Local logout leaves server sessions active.'))
+    line(L('邮箱登录可恢复备份，云端服务可解密。关闭同步仍保留备份。','Email sign-in restores backups. The service can decrypt them. Disabling sync keeps backups.'))

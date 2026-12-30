@@ -20,12 +20,12 @@
 |---|---|---|
 | /request | 无 | sent 为 true，至少间隔 60 秒再申请 |
 | /login | 八位字符串 code | token、limit |
-| /get | 可传上次的 etag | etag、size、limit，版本不同且有备份时附 blob |
-| /put | schema 为数字 2、etag、blob | etag、size、limit |
+| /get | schema 为数字 3，可传上次的 etag | etag、size、limit，版本不同且有备份时附 blob。托管备份返回 backupKey，旧备份返回 legacy 为 true |
+| /put | schema 为数字 3、etag、blob、backupKey | etag、size、limit |
 | /others | 无 | ok 为 true，注销其他会话 |
 | /logout | 无 | ok 为 true，注销当前会话 |
 | /delete | 无 | ok 为 true，删除备份并注销全部会话 |
 
 从 /get 到 /delete 的五项操作都要带 `Authorization: Bearer <token>`。令牌与邮箱绑定，有效期 30 天。size 和 limit 以字节计。首次写入传空字符串 etag，之后传读取时得到的值。遇到 409 重新读取并合并，避免覆盖其他设备的修改。空 etag 表示没有备份，非空且没有 blob 表示版本未变。
 
-blob 使用 [cloud.wrap](../desktop_app/cloud.py) 生成的 `MJS1.` 加密快照。只同步选中的通讯录、群名单和加密身份备份。恢复码留在设备上。不要提交聊天正文或未加密私钥。401 需重新登录，403 需检查验证码或网关，413 表示请求过大，426 需要升级协议，429 表示限流。
+blob 使用 [cloud.wrap](../desktop_app/cloud.py) 生成的 `MJS1.` 加密快照。只同步选中的通讯录、群名单和加密身份备份。服务端用独立的 SYNC_WRAP_KEY 加密 backupKey，与快照一起写入 R2。升级前的旧快照没有托管密钥。旧协议仅能访问未升级的备份。不要提交聊天正文或未加密私钥。401 需重新登录，403 需检查验证码或网关，413 表示请求过大，426 需要升级协议，429 表示限流。
