@@ -10,14 +10,16 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-## Windows 1.6.1 · 隐私更新
+## Windows 1.6.2 · 群聊名单同步
 
-- 移除聊天记录开关、查看入口和收发时的正文记录。加密后未发送的草稿也不会进入备份。
-- 云端只保留可选的个人通讯录同步和加密身份备份。私钥备份默认关闭，需要单独确认。
-- 群聊与名单管理继续在本机使用，群名单不再同步。换电脑后请重新导入群主最新的完整名单。
-- 如果在 1.6.0 开启过记录，请升级所有设备。升级不会主动联网删除旧数据。正常同步成功后，新快照不含群聊和聊天记录。也可以在「我的账号」删除整份云端备份并退出所有设备，操作前请另存密钥。
+两台 Windows 电脑都升级到 1.6.2 并恢复同一身份后，在「我的账号」分别勾选「群聊名单」。先在有最新名单的电脑点「立即同步」，再到另一台同步并确认。发送前核对群成员。
 
-Windows 1.6.1 removes chat history. Optional sync covers personal contacts and encrypted identity backups only. Group lists remain local.
+- 默认关闭，独立于个人通讯录和身份备份。仅同步密笺保存的群名单，不读取微信群成员。
+- 较新的完整名单优先，同版本成员冲突时停止合并。请用群主最新的 MGC2 更新。
+- 继续保留 1.6.1 的隐私保护，不记录或同步聊天正文和草稿。
+- 请勿混用 1.6.1 同步，该版本写入时会移除云端群名单。
+
+Optional group roster sync is back. Update all PCs to 1.6.2 before syncing. No chat history or drafts are backed up.
 
 **升级会保留身份和通讯录。** 已有联系人时默认在托盘运行，点密笺图标打开管理页。旧版用户也可在「设置与更新」检查更新。
 

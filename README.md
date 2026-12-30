@@ -10,7 +10,7 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.6.1 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.6.2 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -147,7 +147,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 ### 密笺目前不能保护什么？
 
-| 风险或需求 | 1.6.1 支持情况 | 对你意味着什么 |
+| 风险或需求 | 1.6.2 支持情况 | 对你意味着什么 |
 | --- | --- | --- |
 | 电脑被植入恶意程序 | ❌ 无法保证 | 恶意程序可能在加密前或解密后读取原文。 |
 | 输入法记录你的明文 | ❌ 无法保证 | 输入法会接触你键入的文字。密笺的「禁止联网」开关无法控制输入法。 |
@@ -175,21 +175,23 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 | [本机私钥和通讯录](desktop_app/core.py) | 使用当前 Windows 用户的 [DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 保护 |
 | [在线更新](desktop_app/upgrade.py) | 使用 Ed25519 验证更新清单签名，并核对程序的 SHA-256 摘要。安装程序尚无 Windows Authenticode 发布者证书 |
 
-加解密在本机完成，日常收发不经过密笺服务器。1.6.1 不记录聊天正文，也不同步群名单。HPKE 对[重放的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3)和[前向保密的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4)也适用于当前的好友消息格式。
+加解密在本机完成，日常收发不经过密笺服务器。1.6.2 不记录聊天正文，群名单可单独同步。HPKE 对[重放的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3)和[前向保密的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4)也适用于当前的好友消息格式。
 
 </details>
 
-## Windows 1.6.1 · 换电脑继续用原来的名片
+## Windows 1.6.2 · 换电脑继续用原来的名片
 
 **日常收发仍可离线使用，无需注册。** 想在两台 Windows 电脑上使用同一身份，可以选择以下方式。
 
 - **离线迁移**　旧电脑打开「我的名片 → 导出密钥」，推荐设置密码，可勾选包含联系人。新电脑选择「导入密钥」，核对安全码再确认。未加密文件包含私钥，任何拿到文件的人都能导入。
-- **云端同步**　打开「我的账号」，用邮箱验证码登录。首次使用生成恢复码，离线保管。按需开启通讯录或个人身份备份，点「立即同步」。需要跨设备恢复密钥时，须单独同意上传加密私钥。新电脑登录同一邮箱，输入原恢复码，点「恢复云端身份」，核对安全码后再同步。仅登录不能解密备份。
+- **云端同步**　打开「我的账号」，用邮箱验证码登录。首次使用生成恢复码，离线保管。按需开启通讯录、群聊名单或个人身份备份，点「立即同步」。需要跨设备恢复密钥时，须单独同意上传加密私钥。新电脑登录同一邮箱，输入原恢复码，点「恢复云端身份」，核对安全码后再同步。仅登录不能解密备份。
 - **框选收件人**　按 Alt + W 框选个人备注、邮箱或群名。「读书会（5）」按「读书会」匹配。人数不参与匹配，名单以密笺保存的版本为准，请核对后再发送。
+
+**群名单同步**　请先把所有同步设备升级到 1.6.2，避免 1.6.1 写入时移除云端群名单。在两台电脑的「我的账号」分别勾选「群聊名单」，先同步最新名单，再到另一台同步并确认。不会保存聊天正文或草稿。
 
 同步默认关闭。可选启动解锁后同步一次，也能在托盘手动同步，没有定时轮询。验证码 10 分钟内有效，重发至少间隔 60 秒。未收到请检查垃圾邮件。云端配额由服务端提供，当前每人 10 MiB。
 
-密笺 1.6.1 移除了聊天记录功能。关闭同步不会删除已有备份。「删除云端备份」会删除加密快照并退出所有设备，本机数据和公开公钥目录不受影响。详见[双设备操作指南](GUIDE.md#换电脑时迁移密钥)和[隐私政策](https://mijian.fun/privacy/)。
+密笺 从 1.6.1 起不再记录聊天正文。关闭同步不会删除已有备份。「删除云端备份」会删除加密快照并退出所有设备，本机数据和公开公钥目录不受影响。详见[双设备操作指南](GUIDE.md#换电脑时迁移密钥)和[隐私政策](https://mijian.fun/privacy/)。
 
 ## Windows 1.5.4 · 微信群里发一条密文，名单上的人都能读
 

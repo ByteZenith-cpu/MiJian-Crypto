@@ -79,7 +79,7 @@ def run(a,restore=False,auto=False):
     if time.time()-c.get('attempt',0)<60:return notify(a,L('两次同步请间隔 60 秒','Wait 60 seconds between syncs'))
     if getattr(a,'cloud_job',None):return
     if not c.get('recovery'):return notify(a,L('请先点「恢复码」，新电脑请输入原恢复码。','Set your recovery key first.'))
-    if not restore and not any(c.get(k) for k in ('identity','book')):
+    if not restore and not any(c.get(k) for k in ('identity','book','groups')):
         return notify(a,L('请先选择同步内容','Select data to sync'))
     c['attempt']=time.time()
     a.st.save()
@@ -94,9 +94,16 @@ def run(a,restore=False,auto=False):
                     a.clear_result()
                     return notify(a,L('身份已恢复。请重新同步。','Identity restored. Sync again.'))
             return notify(a,L('已取消','Cancelled'))
-        persist(a,dict(a.st.data,book=result['book'],cloud=result['cloud']))
+        updated=dict(a.st.data,book=result['book'],cloud=result['cloud'])
+        if c.get('groups') and result.get('groups',{})!=a.st.data.get('groups',{}):
+            if not mb.askyesno(title(),L('应用云端群名单变更？发送前请核对成员。','Apply group list changes? Verify members before sending.'),parent=a.r,default='no'):
+                return notify(a,L('群名单未应用','Group changes not applied'))
+            if a.locked or original!=cloud.fingerprint(a.st.data):return
+            updated['groups']=result['groups']
+        persist(a,updated)
+        if a.page==a.group_title():a.group_contacts()
         notify(a,L('同步完成','Synced'))
-    snapshot={k:a.st.data[k] for k in ('key','book','cloud','previous') if k in a.st.data}
+    snapshot={k:a.st.data[k] for k in ('key','book','cloud','previous','groups') if k in a.st.data}
     start(a,'restore' if restore else 'sync',done,snapshot)
 
 def startup(a):
@@ -162,7 +169,7 @@ def show(a):
     usage='%.2f MiB'%(c.get('size',0)/1048576) if 'size' in c else '—'
     line(c['email']+'   ·   '+usage+(' / %g MiB'%(quota/1048576) if quota else ''))
     line(L('上次同步  ','Last sync  ')+(time.strftime('%Y-%m-%d %H:%M',time.localtime(c['last'])) if c.get('last') else '—'))
-    line(L('仅支持通讯录和身份备份。聊天正文、草稿和群名单不参与同步。','Only contacts and identity backups sync. Messages, drafts and group lists stay out of sync.'))
+    line(L('群聊只同步名单，不记录或上传聊天正文和草稿。','Only group lists sync, never chat text or drafts.'))
     def toggle(k,v):
         if v.get() and k=='identity':
             msg=L('包括当前和旧私钥。泄露可能导致身份被冒用、历史消息被读取。云端存储有风险。确认自愿加密上传？','Includes current and past private keys. Exposure risks impersonation and past messages. Accept cloud storage risk?')
@@ -171,7 +178,7 @@ def show(a):
                 return
         c[k]=v.get()
         a.st.save()
-    for k,caption in [('startup',L('启动并解锁后同步','Sync on startup after unlock')),('book',L('通讯录','Contacts')),('identity',L('个人身份备份（含私钥）','Identity backup (private keys)'))]:
+    for k,caption in [('startup',L('启动并解锁后同步','Sync on startup after unlock')),('book',L('通讯录','Contacts')),('groups',L('群聊名单','Group lists')),('identity',L('个人身份备份（含私钥）','Identity backup (private keys)'))]:
         v=tk.BooleanVar(p,c.get(k,False))
         tk.Checkbutton(p,text=caption,variable=v,command=lambda k=k,v=v:toggle(k,v),bg=WHITE,fg=RED if k=='identity' else INK,font=(FONT,-14)).pack(anchor='w')
     def recovery():

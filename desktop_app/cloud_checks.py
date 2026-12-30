@@ -11,7 +11,7 @@ def run():
         for st in (a,b):
             st.data['cloud']=dict(email='test@example.com',book=True,groups=True,history=True,identity=True,recovery=key)
         a.add('朋友',core.card(c.me),'friend@example.com')
-        a.data['groups']={'测试群':dict(cards=[core.card(c.me),core.card(d.me)],limit=5,local=core.card(a.me))}
+        a.data['groups']={'测试群':dict(name='测试群',gid='a'*32,owner=core.card(a.me),rev=1,cards=[core.card(c.me),core.card(d.me)],limit=5,local=core.card(a.me))}
         a.data['cloud_history']={'test@example.com':{'old':'PRIVATE-TEXT'}}
         bucket={}
         def req(route,config,**data):
@@ -34,17 +34,25 @@ def run():
             plan=migration.ImportPlan(b,cloud.sync(b,True),key)
             plan.commit(b)
             cloud.sync(b)
-            assert b.book==a.book and not b.data.get('groups') and a.data['groups']
+            assert b.book==a.book and b.data['groups']==a.data['groups']
             assert 'cloud_history' not in b.data
             snapshot=cloud.unwrap(a.data['cloud'],bucket['blob'])
-            assert set(snapshot)=={'book','identity','owner'}
+            assert set(snapshot)=={'book','groups','identity','owner'}
             assert 'PRIVATE-TEXT' not in str(snapshot)
             snapshot['groups']=a.data['groups']
             snapshot['history']={'old':'PRIVATE-TEXT'}
             bucket.update(blob=cloud.wrap(a.data['cloud'],snapshot),etag='old-client')
             cloud.sync(b)
-            assert set(cloud.unwrap(b.data['cloud'],bucket['blob']))=={'owner','book','identity'}
+            assert set(cloud.unwrap(b.data['cloud'],bucket['blob']))=={'owner','book','groups','identity'}
             assert 'cloud_history' not in b.data
+            b.data['groups']['测试群']['rev']=2
+            cloud.sync(b)
+            cloud.sync(a)
+            assert a.data['groups']['测试群']['rev']==2
+            a.data['cloud']['groups']=False
+            a.data['groups']['测试群']['rev']=3
+            cloud.sync(a)
+            assert cloud.unwrap(a.data['cloud'],bucket['blob'])['groups']['测试群']['rev']==2
             b.book.clear()
             cloud.sync(b)
             cloud.sync(a)
@@ -53,5 +61,5 @@ def run():
                 try:cloud.unwrap(a.data['cloud'],bad)
                 except cloud.Problem:continue
                 raise AssertionError('tampered snapshot')
-            print('PASS two devices, restore, identity mismatch, contacts, no group or chat backup, deletes, tamper')
+            print('PASS two devices, restore, identity mismatch, contacts, group sync without chat backup, deletes, tamper')
 if __name__=='__main__':run()
