@@ -507,6 +507,11 @@
 - [`NoteWindow.finish(self, plain, cipher=None)`](../desktop_app/notewindow.py#L160)
 
 
+## desktop_app/policy_links.py
+
+- [`links(parent, offline, *, website=False)`](../desktop_app/policy_links.py#L17)
+- [`first_use(root, state, *, shown_by_installer=False)`](../desktop_app/policy_links.py#L34)
+
 ## desktop_app/preferences_page.py
 
 - [`set_network(self)`](../desktop_app/preferences_page.py#L13)

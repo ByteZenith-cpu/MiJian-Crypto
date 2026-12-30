@@ -40,17 +40,10 @@ def settings(self):
     self.layout(tr('设置与更新'),tr('密笺 Windows  ')+VERSION+tr('    ·    公开测试通道'))
     links=frame(self.main)
     links.pack(side='bottom',fill='x')
-    def browse(url):
-        if network.blocked or self.offline.get():return
-        import webbrowser
-        webbrowser.open(url)
     notice=('Free official app. Report impersonation or deceptive sales.' if i18n.language=='en' else '密笺官方版永久免费。如遇冒充官方收费，请向平台举报卖家。')
     text(links,notice,13,False,GRAY,wraplength=540).pack(anchor='w')
-    for zh,en,path in [('官方网站','Website',''),('隐私政策','Privacy','privacy'),('法律文件','Legal','legal')]:
-        title=en if i18n.language=='en' else zh
-        tk.Button(links,text=title+' ↗',command=lambda dest=path:browse('https://mijian.fun/'+(dest+'/' if dest else '')),
-                  font=(FONT,-14,'underline'),cursor='hand2',fg=BLUE,bg=BG,bd=0,
-                  state='disabled' if network.blocked else 'normal').pack(side='left',padx=(0,16))
+    from policy_links import links as policy_buttons
+    policy_buttons(links,self.offline.get,website=True)
     lang=frame(self.main)
     lang.place(relx=1,y=2,anchor='ne')
     text(lang,'Language',14,True).pack(side='left',padx=8)

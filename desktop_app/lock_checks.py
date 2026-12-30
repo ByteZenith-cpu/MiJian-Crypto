@@ -55,7 +55,7 @@ def run():
                 yield b
                 yield from children(b)
         links=[b for b in children(r) if isinstance(b,tk.Button) and '↗' in b['text']]
-        assert len(links)==3 and all(b['state']=='disabled' for b in links)
+        assert len(links)==4 and any('用户协议' in b['text'] for b in links) and all(b['state']=='disabled' for b in links)
         a.events.put(('shortcut',applock.LOCK_SLOT))
         a.events.put(('lock',None))
         with patch.object(applock,'lock') as lock:

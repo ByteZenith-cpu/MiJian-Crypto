@@ -223,5 +223,9 @@ def main():
     except Exception:
         mb.showerror(tr('身份不可用'),tr('请使用原 Windows 账号打开，勿删除本机数据。'),parent=r);r.destroy();return
     sys.addaudithook(network.guard)
+    from policy_links import first_use
+    r.withdraw()
+    first_use(r,st,shown_by_installer='--documents-shown' in sys.argv[1:])
+    r.deiconify()
     app=App(r,st);r.mainloop()
 if __name__=='__main__':main()

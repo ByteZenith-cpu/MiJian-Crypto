@@ -111,7 +111,7 @@ class Setup {
             }
             Application.EnableVisualStyles();
             Form f=new Form{Text="安装 "+Title,StartPosition=FormStartPosition.CenterScreen,
-                FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,ClientSize=new Size(510,344),
+                FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,ClientSize=new Size(510,410),
                 BackColor=Color.White,Font=new Font("Microsoft YaHei UI",10),Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)};
             f.Controls.Add(new PictureBox{Image=Image.FromStream(resource("logo")),SizeMode=PictureBoxSizeMode.Zoom,Bounds=new Rectangle(32,32,74,74)});
             f.Controls.Add(new Label{Text=Title,Bounds=new Rectangle(125,33,350,40),Font=new Font(f.Font.FontFamily,19,FontStyle.Bold),ForeColor=Color.MidnightBlue});
@@ -119,7 +119,18 @@ class Setup {
             f.Controls.Add(new Label{Text="仅为当前用户安装，添加开始菜单入口。",Bounds=new Rectangle(32,135,450,23)});
             f.Controls.Add(new Label{Text=home,AutoEllipsis=true,Bounds=new Rectangle(32,164,448,28),ForeColor=Color.SlateGray});
             var box=new CheckBox{Text="在桌面创建快捷方式",Checked=true,Bounds=new Rectangle(32,207,310,30)};f.Controls.Add(box);
-            var install=new Button{Text="安装并打开",Bounds=new Rectangle(310,268,164,46),FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(37,39,186),ForeColor=Color.White};
+            f.Controls.Add(new Label{Text="安装前请阅读以下文件。稍后可在「设置与更新」中查看。",Bounds=new Rectangle(32,245,450,26)});
+            var documents=new FlowLayoutPanel{Bounds=new Rectangle(29,273,450,37),WrapContents=false};
+            foreach(var item in new[]{Tuple.Create("用户协议","terms/"),Tuple.Create("隐私政策","privacy/"),Tuple.Create("法律文件","legal/")}){
+                var link=new LinkLabel{Text=item.Item1+" ↗",AutoSize=true,Margin=new Padding(3,3,20,3)};
+                link.LinkClicked+=delegate{
+                    try{Process.Start("https://mijian.fun/"+item.Item2);}
+                    catch(Exception){MessageBox.Show("请在浏览器打开 https://mijian.fun/"+item.Item2,Title);}
+                };
+                documents.Controls.Add(link);
+            }
+            f.Controls.Add(documents);
+            var install=new Button{Text="安装并打开",Bounds=new Rectangle(310,333,164,46),FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(37,39,186),ForeColor=Color.White};
             f.Controls.Add(install);f.AcceptButton=install;
             install.Click+=delegate{
                 if(running())return;
@@ -132,7 +143,7 @@ class Setup {
                         key.SetValue("DisplayName",Title);key.SetValue("DisplayVersion",Build.Version);
                         key.SetValue("UninstallString","\""+remove+"\"");key.SetValue("DisplayIcon",app);
                     }
-                    Process.Start(app);f.Close();
+                    Process.Start(app,"--documents-shown");f.Close();
                 }catch(Exception ex){MessageBox.Show(ex.Message,Title);install.Enabled=true;}
             };
             Application.Run(f);
