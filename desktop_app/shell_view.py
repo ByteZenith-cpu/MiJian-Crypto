@@ -20,7 +20,7 @@ def build_shell(self):
     tk.Label(brand,image=self.icon,bd=0,bg=NAV).pack(side='left')
     text(brand,tr('密笺'),21 if i18n.language=='en' else 25,True,WHITE).pack(side='left',padx=12)
     self.nav={}
-    for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(self.group_title(),self.group_contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]+([] if MAC else [(cloud_ui.title(),lambda:cloud_ui.show(self))]):
+    for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]+([] if MAC else [(cloud_ui.title(),lambda:cloud_ui.show(self))]):
         b=button(side,title,fn);b.configure(anchor='w',padx=19,pady=12);b.pack(fill='x',padx=14,pady=3);self.nav[title]=b
     if i18n.language=='zh':
         self.nav['设置与更新'].configure(text='设置与更新  /  EN',padx=11)
@@ -69,9 +69,13 @@ def home(self):
     p=self.panel()
     row=frame(p);row.pack(fill='x')
     switch=tr('关闭全局加密栏') if self.global_bar.get() else tr('开启全局加密栏')
-    for title,action in [(switch,self.toggle_global_bar),(tr('给自己'),self.personal),(tr('读剪贴板'),self.decrypt),(tr('添加联系人'),self.add)]:
+    def write():
+        import groupview
+        if self.writer:return self.writer.input_bar.draft.focus_force()
+        groupview.pick(self,lambda target:self.compose(target) if target else None)
+    for title,action in [(tr('写信'),write),(switch,self.toggle_global_bar),(tr('给自己'),self.personal),(tr('读剪贴板'),self.decrypt),(tr('添加联系人'),self.add)]:
         control=button(row,title,action,action==self.toggle_global_bar)
-        if i18n.language=='en':control.configure(font=(FONT,-13,'bold'),padx=5)
+        control.configure(font=(FONT,-13,'bold'),padx=5)
         control.pack(side='left',padx=(0,6))
     text(p,tr('给自己写信时设置专用口令。换设备后，复制密文并点「读信」。'),13,False,GRAY).pack(fill='x',pady=(10,0))
     p=self.panel()

@@ -115,6 +115,8 @@ class Directory:
         if left:self.cooldown=self.win.after(1000,self.refresh_actions)
 
     def invalidate(self):
+        if not self.win.winfo_exists() or not self.email.winfo_exists():return
+        if not self.lookup and not self.record.winfo_exists():return
         self.display_record()
         self.refresh_actions()
         if self.pending and self.address()!=self.pending[0]:
@@ -255,3 +257,22 @@ class Directory:
 
     def close(self):
         self.win.destroy()
+
+
+KEY_URL='https://mijian.fun/key/'
+
+def hub(app):
+    from ui_widgets import button,text
+    import webbrowser
+    w,p=app.dialog(lang('分享和查找公钥','Share and find keys'),500,270)
+    w.grab_set()
+    text(p,lang('登录不会自动分享公钥。发布后有效期为 30 天。','Sign-in does not publish your key. Listings last 30 days.'),15,wraplength=430).pack(pady=10)
+    def directory(lookup):
+        w.destroy()
+        show(app,lookup)
+    button(p,lang('发布、续期或撤回我的公钥','Publish, renew or withdraw'),lambda:directory(False),True).pack(fill='x')
+    button(p,lang('按邮箱查找公钥','Find by email'),lambda:directory(True)).pack(fill='x',pady=6)
+    def online():
+        if not network.blocked and not app.offline.get():webbrowser.open(KEY_URL)
+        else:mb.showinfo('MiJian',lang('已禁止联网','Offline mode'),parent=w)
+    button(p,KEY_URL,online).pack()

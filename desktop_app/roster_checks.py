@@ -61,6 +61,9 @@ def run():
         reject(lambda:gv.open_message(e,token))
         for retain,person in [(True,b),(False,d)]:
             if person==d:accept(d,update)
+            old_card=card(person.me)
+            gid=group(a).gid
+            a.commit(dict(a.data,group_aliases={gid:{old_card:'小周'}}))
             person.rotate(keep_old=retain)
             req=gc.request_change(person,next(iter(person.data['groups'].values())))
             assert req.startswith(gc.CHANGE_TEXT)
@@ -68,6 +71,8 @@ def run():
             inspection=gc.inspect_request(a,req)
             assert inspection[-1]==retain
             update=gc.approve_change(a,inspection)
+            assert a.data['group_aliases'][gid]=={card(person.me):'小周'}
+            assert old_card not in group(a).others
             reject(lambda:gc.inspect_request(a,req))
             reject(lambda:gc.approve_change(a,inspection))
             accept(person,update)

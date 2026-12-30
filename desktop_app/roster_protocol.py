@@ -13,12 +13,28 @@ UPDATE_TEXT='🔐 密笺 · 群名单更新\n请复制整条消息，在密笺�
 CHANGE_TEXT='🔑 密笺 · 成员换钥申请\n仅发给群主，请复制整条消息后读信。\n'
 INTRO='🔐 密笺 · 加密群名片\n请复制整条消息，在密笺点「读信」自动保存群聊。\n'
 
-def invite(st,name,cards,limit,old):
+def save_roster(st,groups,key,prior):
+    item=groups[key]
+    gid=item['gid']
+    aliases=dict(st.data.get('group_aliases',{}))
+    local=dict(aliases.get(gid,{}))
+    if prior and 'replacement' in item and item['rev']==prior['rev']+1:
+        fingerprint,new=item['replacement']
+        old=next((c for c in prior['cards'] if code(c)==fingerprint),None)
+        if old and old not in item['cards'] and new not in prior['cards'] and new in item['cards']:
+            label=local.get(old) or next((n for n,v in st.book.items() if v['card']==old),None)
+            if label:local[new]=label
+    aliases[gid]={c:n for c,n in local.items() if c in item['cards']}
+    st.commit(dict(st.data,groups=groups,group_aliases=aliases))
+
+
+def invite(st,name,cards,limit,old,replacement=None):
     owner=card(st.me)
     need(old.get('owner',owner)==owner)
     gid=old.get('gid') or secrets.token_hex(16)
     rev=old.get('rev',0)+1
     meta=dict(name=name,gid=gid,rev=rev,created=int(time.time()))
+    if replacement:meta["replacement"]=replacement
     body=json.dumps(meta,ensure_ascii=False,separators=(',',':'))
     prefix=UPDATE if rev>1 else PREFIX
     token=seal_group(body,cards,st.me,limit,prefix)
@@ -28,12 +44,17 @@ def receive(st,text,approve):
     token=text.strip().replace('\r\n','\n').removeprefix(INTRO).removeprefix(UPDATE_TEXT)
     body,owner,roster,limit=read_group(token,st.me,True,UPDATE if token.startswith(UPDATE) else PREFIX)
     m=json.loads(body)
-    need(isinstance(m,dict) and set(m)=={'gid','rev','name','created'})
+    need(isinstance(m,dict) and set(m)-{'replacement'}=={'gid','rev','name','created'})
     gid,rev,name=m['gid'],m['rev'],m['name']
     need(isinstance(name,str) and 0<len(name)<=24 and name==name.strip() and name.isprintable())
     need(isinstance(gid,str) and re.fullmatch('[0-9a-f]{32}',gid))
     need(type(rev)==int and 0<rev<2**53 and type(m['created'])==int)
     need(not token.startswith(UPDATE) or rev>1)
+    if 'replacement' in m:
+        pair=m['replacement']
+        need(token.startswith(UPDATE) and isinstance(pair,list) and len(pair)==2)
+        need(isinstance(pair[0],str) and re.fullmatch(r'(?:[A-F0-9]{4} ){7}[A-F0-9]{4}',pair[0]))
+        need(pair[0] not in {code(c) for c in roster} and pair[1] in roster and pair[1]!=owner)
     groups=dict(st.data.get('groups',{}))
     need(not any(v.get('gid')==gid and v.get('owner')!=owner for v in groups.values()))
     previous=next((k for k,v in groups.items() if v.get('owner')==owner and v.get('gid')==gid),None)
@@ -58,8 +79,7 @@ def receive(st,text,approve):
         index+=1
     need(len(groups)<200)
     groups[key]=dict(m,owner=owner,local=card(st.me),cards=cards,limit=limit)
-    account=dict(st.data,groups=groups)
-    st.commit(account)
+    save_roster(st,groups,key,old if previous else None)
     return key,lang('群名单已更新','Group updated') if previous else lang('群聊已自动保存','Group saved')
 
 def request_change(st,item):
@@ -102,9 +122,8 @@ def approve_change(st,request):
     groups=dict(st.data['groups'])
     need(groups.get(name)==item)
     cards=[new if c==old else c for c in item['cards']]
-    token,groups[name]=invite(st,name,cards,item['limit'],item)
-    account=dict(st.data,groups=groups)
-    st.commit(account)
+    token,groups[name]=invite(st,name,cards,item['limit'],item,[code(old),new])
+    save_roster(st,groups,name,item)
     return token
 
 
@@ -112,6 +131,7 @@ def approve_change(st,request):
 def resend_token(st, item):
     need(item['owner']==card(st.me))
     meta={field:item[field] for field in ('name','gid','rev','created')}
+    if 'replacement' in item:meta['replacement']=item['replacement']
     prefix=UPDATE if item['rev']>1 else PREFIX
     token=seal_group(json.dumps(meta,ensure_ascii=False),item['cards'],st.me,item['limit'],prefix)
     return (UPDATE_TEXT if prefix == UPDATE else INTRO) + token

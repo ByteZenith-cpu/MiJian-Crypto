@@ -176,9 +176,6 @@ class Selection:
         from tkinter import messagebox as mb
         query,name,group=target(text,self.app.st)
         if isinstance(name,group_session.Group):
-            if any(token not in group_session.names(self.app.st) for token in name.others):
-                if not mb.askokcancel('MiJian',lang('群内含未保存的公钥，请核对名单。','Check unknown keys in this group.')+'\n'+group_session.summary(self.app.st,name),default='cancel',parent=self.app.r):
-                    return self.done(None)
             self.done(name)
         elif group:
             choice=mb.askyesnocancel('MiJian',lang('群名存在冲突或名单需核对。选「是」手动选群，选「否」查找个人。','Ambiguous group or roster. Yes: choose group. No: search contacts.'),default='cancel',parent=self.app.r)

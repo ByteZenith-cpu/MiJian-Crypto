@@ -5,7 +5,7 @@ from message_codec import card, code
 from i18n import lang
 from group_session import Group, names, summary, pause, encrypt, open_message
 
-def choose(app,done,reply=None):
+def edit(app,done,reply=None):
     from contactlist import search
     st=app.st
     book=names(st)
@@ -38,7 +38,7 @@ def choose(app,done,reply=None):
         b.pack(side='right',padx=3)
         return b
     head=row()
-    title(head,lang('核对群成员' if reply else '群聊写信','Review group' if reply else 'Group message'),22)
+    title(head,lang('核对群成员' if reply else '新建群聊','Review group' if reply else 'New group'),22)
     cap=tk.IntVar(w,reply.limit if reply else 5)
     selected=list(reply.others if reply else [])
     for count in (10,5):
@@ -49,24 +49,13 @@ def choose(app,done,reply=None):
         bg='white',fg='#546783',wraplength=560,justify='left').pack(anchor='w')
     line=row()
     title(line,lang('群名称  ','Group name  '))
-    name=ttk.Combobox(line,values=sorted(saved),width=23,font=('Microsoft YaHei UI',-15))
+    name=ttk.Entry(line,width=28,font=('Microsoft YaHei UI',-17))
     name.pack(side='left')
-    name.set(reply.name if reply and reply.name in saved else '')
-    def load(event):
-        item=saved[name.get()]
-        selected[:]=item['cards']
-        cap.set(item['limit'])
-        refresh()
-    name.bind('<<ComboboxSelected>>',load)
-    def remove():
-        k=name.get()
-        if k in saved and mb.askyesno('MiJian',lang('删除本机群名单？','Delete local group?')+' '+k,parent=w):
-            if persist(k,None):
-                name.set('');selected.clear();refresh()
-    btn(line,lang('删除','Delete'),remove)
-    def clear():
-        selected.clear();name.set('');refresh()
-    btn(line,lang('新建','New'),clear)
+    if reply:
+        if saved.get(reply.name,{}).get('owner')!=card(st.me):return finish()
+        name.insert(0,reply.name)
+        name.config(state='readonly')
+        book.update(st.data.get('group_aliases',{}).get(reply.gid,{}))
     bar=row()
     count_label=title(bar,'')
     query=ttk.Entry(bar,width=19,font=('Microsoft YaHei UI',-14))
@@ -83,65 +72,25 @@ def choose(app,done,reply=None):
     info=tk.Label(p,bg='white',fg='#865317',justify='left',wraplength=555,anchor='w',font=('Microsoft YaHei UI',-14))
     info.pack(fill='x',pady=5)
     footer=row()
-    def persist(k,item):
-        if saved!=st.data.get('groups',{}):
-            info.config(text=lang('群列表已变化，请重新打开','Reopen the updated group list'));return False
-        groups=saved.copy()
-        if item:groups[k]=item
-        else:groups.pop(k)
-        account=dict(st.data,groups=groups)
-        try:st.commit(account)
-        except OSError:
-            info.config(text=lang('保存失败，请检查磁盘权限','Save failed'));return False
-        saved.clear();saved.update(groups)
-        if app.page==app.group_title():app.group_contacts()
-        elif app.page in ('通讯录','Contacts'):app.contacts()
-        name.config(values=sorted(saved))
-        return True
-    def proceed(save=False):
+    def publish():
+        import groupcard
         k=name.get().strip()
-        if len(k)>24 or not k.isprintable():
-            if k:return info.config(text=lang('群名请使用 1–24 个可见字符','Use 1–24 visible characters'))
-        if save and not k:return info.config(text=lang('保存名单前请填写群名','Enter a group name to save'))
-        cards=tuple(selected)
-        if not 2<=len(cards)<cap.get():return
+        if not k or len(k)>24 or not k.isprintable():
+            return info.config(text=lang('请输入 1–24 字的群名','Enter 1–24 characters'))
+        if saved!=st.data.get('groups',{}):
+            return info.config(text=lang('名单已变化，请重开窗口','Reopen the updated list'))
+        if not reply and (k in saved or len(saved)>=200):
+            return info.config(text=lang('群名已存在或已达 200 群上限','Duplicate name or group limit'))
         old=saved.get(k,{})
-        if reply and reply.gid and not save and not old.get('gid'):
-            return info.config(text=lang('请选择已保存的群聊。','Select a saved group.'))
-        if old.get('gid') and not save:
-            if old.get('pending'):
-                return info.config(text=lang('名单待更新，请先读取群主最新 MGC2。','Read the latest MGC2 first.'))
-            if old.get('local',card(st.me))!=card(st.me):
-                return info.config(text=lang('请先申请换钥并读取群主更新。','Request a key change first.'))
-            if sorted(cards)!=sorted(old['cards']) or cap.get()!=old['limit']:
-                return info.config(text=lang('请先由群主发布群更新。','Owner must publish the roster first.'))
-        group=Group(k or lang('临时群','Group'),cards,cap.get(),old.get('gid',''),old.get('rev',0))
-        unknown=[c for c in cards if c not in book]
-        if unknown or (k in saved and sorted(cards)!=sorted(saved[k]['cards'])):
-            warning=lang('名单有变化或包含陌生公钥。请确认没有退群成员或失效的旧钥，核对后再继续。','Changed roster or unknown keys. Check for former members and outdated keys.')
-            if not mb.askokcancel('MiJian',warning+'\n\n'+summary(st,group),parent=w,default='cancel'):return
-        if save:
-            import groupcard
-            old=saved.get(k,{})
-            if old.get('owner',card(st.me))!=card(st.me):
-                info.config(text=lang('此群由他人创建，请换一个新群名。','Use a new name for your own group.'));return
-            if save=='invite':
-                try:token,item=groupcard.invite(st,k,cards,cap.get(),old)
-                except Exception:
-                    info.config(text=lang('生成失败，请核对群成员。','Check the group members.'));return
-                if persist(k,item):
-                    w.destroy()
-                    groupcard.show(app,token,lambda:done(None))
-                return
-            if old.get('gid'):
-                info.config(text=lang('请用「生成群名片」更新并重新发送。','Generate a new invitation to update.'));return
-            if persist(k,dict(cards=list(cards),limit=cap.get())):
-                info.config(text=lang('名单已保存在本机。点「写群信」继续。','Saved locally. Select Write to continue.'))
-            return
-        finish(group)
-    send=btn(footer,lang('写群信','Write'),proceed,True)
-    invite=btn(footer,lang('生成群名片','Invite'),lambda:proceed('invite'))
-    save=btn(footer,lang('保存名单','Save group'),lambda:proceed(True))
+        try:
+            token,item=groupcard.invite(st,k,selected,cap.get(),old)
+            st.commit(dict(st.data,groups={**saved,k:item}))
+        except (OSError,ValueError):
+            return info.config(text=lang('未保存，请检查成员及磁盘权限','Check members and storage'))
+        w.destroy()
+        if app.page in (app.group_title(),'通讯录','Contacts'):app.group_contacts()
+        groupcard.show(app,token,lambda:done(saved_group(st,k)))
+    invite=btn(footer,lang('发布更新','Publish update') if reply else lang('新建','Create'),publish,True)
     btn(footer,lang('取消','Cancel'),finish)
     def toggle(c):
         if c in selected:selected.remove(c)
@@ -152,28 +101,24 @@ def choose(app,done,reply=None):
         total=len(selected)+1
         count_label.config(text=lang(f'已选 {total} / {cap.get()} 人（含我）',f'{total} / {cap.get()} incl. me'))
         old=saved.get(name.get().strip(),{})
-        invite.config(text=lang('发布群更新','Update') if old.get('gid') else lang('生成群名片','Invite'))
-        valid=3<=total<=cap.get()
-        for control in (send,save,invite):control.config(state='normal' if valid else 'disabled')
-        if old.get('owner',card(st.me))!=card(st.me):invite.config(state='disabled')
+        invite.config(state='normal' if 3<=total<=cap.get() and not old.get('pending') else 'disabled')
         if old.get('pending'):
-            send.config(state='disabled')
             hint=lang('名单待更新，请先读取群主最新 MGC2。','Read the latest MGC2 first.')
         elif total>cap.get():hint=lang('已超过人数上限，请手动移除成员','Remove members to fit this limit')
         elif old.get('gid'):hint=f"V{old['rev']}  ·  "+lang('群主发布完整名单，成员需读取更新。','Owner distributes the full roster.')
         elif reply:hint=lang('回复沿用原信名单。群友退群或换钥后，请先移除旧公钥。','Check the original roster for former members and old keys.')
-        else:hint=lang(f'选 2–{cap.get()-1} 位好友，填群名后生成群名片。群名和公钥将分享给全群。',f'Choose 2–{cap.get()-1} contacts. Invites share the group name and public keys.')
+        else:hint=lang(f'选 2–{cap.get()-1} 位好友，填群名后点「新建」。群名和公钥将分享给全群。',f'Choose 2–{cap.get()-1} contacts. Invites share the group name and public keys.')
         info.config(text=hint)
         candidates=list(selected)+[st.book[n]['card'] for n in search(st.book,query.get()) if st.book[n]['card'] not in selected]
         if not candidates:title(listing,lang('没有匹配的联系人，请先在通讯录添加好友。','No matches. Add contacts first.'))
         for c in candidates:
             person=book.get(c)
-            state=lang('未在通讯录 · 请核对','Unknown · verify') if not person else (lang('已核对','Verified') if st.book[person]['verified'] else lang('未核对','Unverified'))
+            state=lang('未核对','Unknown · verify') if not person else (lang('已核对','Verified') if st.book.get(person,{}).get('card')==c and st.book[person]['verified'] else lang('未核对','Unverified'))
             line=tk.Frame(listing,bg='#F5F8FF')
             line.pack(fill='x',pady=1)
             tk.Button(line,text=code(c)[:14],font=('Consolas',-14),fg='#395A98',bg='#EAF0FD',bd=0,padx=10,pady=7,
                 command=lambda key=c:mb.showinfo(lang('安全码','Safety code'),code(key),parent=w)).pack(side='right')
-            b=tk.Button(line,text=('✓  ' if c in selected else '＋  ')+(person or lang('陌生公钥','Unknown'))[:18]+'    '+state,
+            b=tk.Button(line,text=('✓  ' if c in selected else '＋  ')+(person or code(c)[:9])[:18]+'    '+state,
                 command=lambda key=c:toggle(key),anchor='w',padx=10,pady=6,bd=0,font=('Microsoft YaHei UI',-14),
                 bg='#E2EBFF' if c in selected else '#F5F8FF',fg='#294E9B' if c in selected else '#253C5E',
                 state='normal' if c in selected or total<cap.get() else 'disabled')
@@ -183,3 +128,83 @@ def choose(app,done,reply=None):
     name.bind('<KeyRelease>',refresh)
     query.bind('<KeyRelease>',refresh)
     refresh()
+
+
+def saved_group(st,k):
+    item=st.data['groups'][k]
+    return Group(k,tuple(item['cards']),item['limit'],item.get('gid',''),item.get('rev',0))
+
+
+def choose(app,done,reply=None):
+    if not reply:return pick(app,done,True)
+    items=app.st.data.get('groups',{})
+    item=items.get(reply.name,{})
+    if (item.get('gid','')!=reply.gid or item.get('pending') or
+        item.get('local',card(app.st.me))!=card(app.st.me) or
+        (reply.gid and item.get('rev')!=reply.rev)):
+        mb.showwarning('MiJian',lang('请读取最新群名单，再重新选群。','Import the latest roster and reselect.'),parent=app.r)
+        return done(None)
+    done(saved_group(app.st,reply.name) if item else reply)
+
+
+def pick(app,done,groups=False):
+    import reading
+    from contactlist import search
+    from recipient_scan import Selection
+    from ui_widgets import button,FONT
+    w,p=app.dialog(lang('选择收件人','Choose recipient'),580,520)
+    w.resizable(True,True)
+    w.grab_set()
+    w.attributes('-topmost',True)
+    def finish(value=None):
+        w.destroy()
+        done(value)
+    w.protocol('WM_DELETE_WINDOW',finish)
+    w.bind('<Escape>',lambda e:finish())
+    row=tk.Frame(p,bg='white');row.pack(fill='x')
+    mode=tk.BooleanVar(w,groups)
+    font=(FONT,-reading.size(app))
+    for flag,title in [(False,lang('个人','People')),(True,lang('群聊','Groups'))]:
+        tk.Radiobutton(row,text=title,variable=mode,value=flag,indicatoron=False,font=font,
+            bg='white',selectcolor='#DFEAFF',relief='flat',padx=14,command=lambda:refresh()).pack(side='left')
+    def new():
+        group=mode.get()
+        w.destroy()
+        if group:edit(app,done)
+        else:app.add(done=done)
+    add=button(row,'',new);add.pack(side='right')
+    query=tk.StringVar(w)
+    entry=ttk.Entry(p,textvariable=query,font=font)
+    entry.pack(fill='x',pady=10)
+    keys=[]
+    def select(event=None):
+        if not box.curselection():return
+        k=keys[box.curselection()[0]]
+        if mode.get():choose(app,finish,saved_group(app.st,k))
+        else:finish(k)
+    foot=tk.Frame(p,bg='white');foot.pack(side='bottom',fill='x',pady=6)
+    button(foot,lang('选择','Select'),select,True).pack(side='right')
+    button(foot,lang('框选姓名或群名','Scan name'),lambda:(w.destroy(),Selection(app,done))).pack(side='left')
+    hint=tk.Label(p,bg='white',anchor='w');hint.pack(fill='x')
+    box=tk.Listbox(p,font=font,exportselection=False,bd=0,activestyle='none',selectbackground='#4163B6')
+    scroll=ttk.Scrollbar(p,command=box.yview);scroll.pack(side='right',fill='y')
+    box.config(yscrollcommand=scroll.set);box.pack(fill='both',expand=True)
+    def refresh(*args):
+        group=mode.get()
+        data=app.st.data.get('groups',{}) if group else app.st.book
+        keys[:]=search(data,query.get())
+        add.config(text=lang('新建群聊','New group') if group else lang('添加联系人','Add contact'))
+        hint.config(text=lang('搜索群名 · 默认发给全群','Search groups · Send to all') if group else lang('搜索备注名或邮箱','Search name or email'))
+        box.delete(0,'end')
+        for k in keys:
+            item=data[k]
+            suffix=str(len(item['cards'])+1)+lang(' 人',' members') if group else item.get('email','')
+            box.insert('end','  '+k+'    '+suffix)
+        if keys:box.selection_set(0)
+        else:hint.config(text=lang('没有匹配结果','No matches'))
+    box.bind('<Double-1>',select)
+    entry.bind('<Return>',select)
+    box.bind('<Return>',select)
+    query.trace_add('write',refresh)
+    refresh()
+    entry.focus_force()

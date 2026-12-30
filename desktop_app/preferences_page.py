@@ -85,9 +85,8 @@ def settings(self):
              state='normal' if started is not None else 'disabled',font=(FONT,-15,'bold'))
     cb.pack(anchor='w',pady=1)
     toggle(tr('在微信显示密笺状态栏'),'toolbar')
-    tk.Checkbutton(p,text=tr('全局加密栏 · 在微信以外的应用显示'),variable=self.global_bar,
-                   command=self.toggle_global_bar,bg=WHITE,fg=INK,activebackground=WHITE,
-                   font=(FONT,-15,'bold')).pack(anchor='w',pady=1)
+    import reading
+    reading.settings(self,p)
     toggle(tr('微信在前台时，复制密文自动读信'),'auto')
     text(p,tr('开启后会检查微信在前台时变化的文本剪贴板。共享屏幕时建议关闭。'),13,False,GRAY,wraplength=515).pack(fill='x',pady=4)
     if network.blocked:

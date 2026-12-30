@@ -23,6 +23,15 @@ def run():
         a,b,*_=states
         for n,s in enumerate(states[1:10]):a.add('群友'+str(n+1),core.card(s.me))
         cards=tuple(core.card(s.me) for s in states[1:10])
+        from message_limits import capacity
+        for budget in (2048,4096):
+            for n in (0,3,5,10):
+                body='x'*capacity(budget,n)
+                if n:
+                    token=groupmail.seal_group(body,cards[:n-1],a.me,10,meta=bytes(56))
+                else:token=core.seal(body,cards[0],a.me)
+                assert budget-4<len(token)<=budget and core.read(token,b.me)[0]==body
+        print('PASS encoded size boundaries')
         for count,cap in ((3,5),(5,5),(6,10),(10,10)):
             body='群'*400
             token=groupmail.seal_group(body,cards[:count-1],a.me,cap)
@@ -70,15 +79,21 @@ def run():
         for i in range(9):
             next(x for x in children(w) if isinstance(x,tk.Button) and x['text'].startswith('＋  群友')).invoke()
         button(w,'最多 5 人').invoke()
-        assert button(w,'写群信')['state']=='disabled'
+        assert button(w,'新建')['state']=='disabled'
         button(w,'最多 10 人').invoke()
-        box=next(x for x in children(w) if x.winfo_class()=='TCombobox')
-        box.set('项目小组')
-        button(w,'保存名单').invoke()
+        box=next(x for x in children(w) if x.winfo_class()=='TEntry')
+        box.insert(0,'项目小组')
+        with patch.object(groupcard,'show'):
+            button(w,'新建').invoke()
         assert len(core.State(a.path.parent).data['groups']['项目小组']['cards'])==9
         r.update_idletasks()
-        assert button(w,'写群信').winfo_ismapped()
-        button(w,'写群信').invoke()
+        chosen=[]
+        groupview.pick(app,chosen.append,True)
+        r.update()
+        picker=r.grab_current()
+        button(picker,'选择').invoke()
+        assert chosen[0].name=='项目小组' and len(chosen[0].others)==9
+        button(app.main,'写群信').invoke()
         bar=app.writer.input_bar
         bar.draft.insert('1.0','测试群信')
         bar.validate()
@@ -86,6 +101,16 @@ def run():
         with patch.object(app,'clipboard_matches',return_value=True):
             bar.send()
         assert a.decrypt(bar.output.token)[1]=='测试群信'
+        import inputbar
+        a.data.update(read_seconds=0,message_font=30)
+        popup=inputbar.read_bar(app,'测试','长信'*500,None)
+        r.after(100,r.quit)
+        r.mainloop()
+        reader=next(x for x in children(popup) if isinstance(x,tk.Text))
+        assert int(reader['height'])>2 and reader.yview()[1]<1
+        reader.yview_moveto(1)
+        assert reader.yview()[1]==1
+        popup.destroy()
         app.decrypt(bar.output.token)
         button(app.popup,'回复全群').invoke()
         r.update_idletasks()

@@ -15,9 +15,15 @@ class Group:
 def names(st):
     return {v['card']:k for k,v in st.book.items()}
 
+def member(st,gid,c):
+    alias=st.data.get('group_aliases',{}).get(gid,{}).get(c)
+    person=names(st).get(c)
+    verified=person and st.book[person].get('verified')
+    return (alias or person or code(c)[:9])+('' if verified else lang(' · 未核对',' · Unverified'))
+
+
 def summary(st,group):
-    book=names(st)
-    return f'{len(group.others)+1}/{group.limit}  '+lang('我','Me')+' · '+'、'.join(book.get(c,code(c)[:9]) for c in group.others)
+    return f'{len(group.others)+1}/{group.limit}  '+lang('我','Me')+' · '+'、'.join(member(st,group.gid or group.name,c) for c in group.others)
 
 def pause(st,k,item,rev,confirmed=False):
     if not confirmed and item.get('pending',0)>=rev:return
@@ -67,7 +73,7 @@ def open_message(st,token):
                 return lang('请先更新群名单 · ','Update roster · ')+st.author(sender),body,None
             label=lang('旧群信 · 回复用最新名单 · ','Old · reply to latest · ') if rev<item['rev'] else ''
             group=Group(name,tuple(item['cards']),item['limit'],gid,item['rev'])
-            return label+name+f' V{rev} · '+st.author(sender),body,group
+            return label+name+f' V{rev} · '+(member(st,gid,sender) if sender!=card(st.me) else lang('我','Me')),body,group
         name=next((k for k,v in st.data.get('groups',{}).items() if sorted(v['cards'])==list(others)),lang('本次群聊','This group'))
         if any(v.get('gid') for v in st.data.get('groups',{}).values()):
             return lang('未标版本 · 请从通讯录回复 · ','Unversioned · ')+st.author(sender),body,None

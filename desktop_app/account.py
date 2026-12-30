@@ -157,6 +157,10 @@ def show(a):
     line(c['email']+'   ·   '+usage+(' / %g MiB'%(quota/1048576) if quota else ''))
     line(L('上次同步  ','Last sync  ')+(time.strftime('%Y-%m-%d %H:%M',time.localtime(c['last'])) if c.get('last') else '—'))
     line(L('群聊只同步名单，不记录或上传聊天正文和草稿。','Only group lists sync, never chat text or drafts.'))
+    import keyshare
+    directory=row()
+    btn(directory,L('分享和查找公钥','Share and find keys'),lambda:keyshare.hub(a))
+    tk.Label(directory,text=L('登录不会自动发布 · ','Not auto-published · ')+keyshare.KEY_URL,bg=WHITE,fg=INK,font=(FONT,-13)).pack(side='left')
     def toggle(k,v):
         if v.get() and k=='identity':
             msg=L('包括当前和旧私钥。泄露可能导致身份被冒用、历史消息被读取。云端存储有风险。确认自愿加密上传？','Includes current and past private keys. Exposure risks impersonation and past messages. Accept cloud storage risk?')

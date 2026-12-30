@@ -4,7 +4,7 @@ import ctypes as c
 from ctypes import wintypes as w
 import string
 
-DEFAULTS={'B':'Ctrl+Alt+V','C':'Ctrl+Alt+C','Q':'Alt+W','M':'Ctrl+Alt+J','S':'Ctrl+Enter'}
+DEFAULTS={'B':'Ctrl+Alt+V','C':'Ctrl+Alt+C','Q':'Alt+W','M':'Alt+E','S':'Ctrl+Enter'}
 TITLES={'B':'写信','C':'读信','Q':'框选群名、备注名或邮箱写信','M':'开关全局加密栏','S':'加密复制'}
 GLOBAL='BCQM'
 SCAN_FALLBACK='Alt+Shift+W'
@@ -63,6 +63,8 @@ def load(data):
                 values[action]=OFF if DEFAULTS[action] in values.values() else DEFAULTS[action]
         if values['B']=='Ctrl+Alt+B' and DEFAULTS['B'] not in values.values():
             values['B']=DEFAULTS['B']
+    if isinstance(values,dict) and values.get('M')=='Ctrl+Alt+J' and 'Alt+E' not in values.values():
+        values=dict(values,M='Alt+E')
     try:validate(values)
     except ValueError:return DEFAULTS.copy()
     return values.copy()
@@ -75,8 +77,10 @@ def event_value(event):
         return combine(next(k for k,v in MODS.items() if v==mask),key)
     # Tk on Windows provides the virtual key code and the modifier state.
     key=next((key for key,vk in KEYS.items() if vk==event.keycode),None)
+    if getattr(event,'keysym','') in ('Return','KP_Enter','Linefeed') or event.keycode in (10,13):
+        key='Enter'
     if key is None:return None
-    flags=(2 if event.state & 4 else 0)|(4 if event.state & 1 else 0)|(1 if event.state & 0x20008 else 0)
+    flags=(2 if event.state & 4 else 0)|(4 if event.state & 1 else 0)|(1 if event.state & 0x20000 else 0)
     label=next(name for name,mask in MODS.items() if mask==flags)
     return combine(label,key)
 

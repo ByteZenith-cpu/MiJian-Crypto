@@ -209,9 +209,9 @@
 
 ## desktop_app/group_page.py
 
-- [`group_title(self)`](../desktop_app/group_page.py#L9)
-- [`group_contacts(self)`](../desktop_app/group_page.py#L13)
-- [`groups(self)`](../desktop_app/group_page.py#L71)
+- [`group_title(self)`](../desktop_app/group_page.py#L12)
+- [`group_contacts(self)`](../desktop_app/group_page.py#L16)
+- [`groups(self)`](../desktop_app/group_page.py#L130)
 
 ## desktop_app/group_session.py
 
@@ -219,28 +219,32 @@
 
 
 - [`names(st)`](../desktop_app/group_session.py#L15)
-- [`summary(st, group)`](../desktop_app/group_session.py#L18)
-- [`pause(st, k, item, rev, confirmed=False)`](../desktop_app/group_session.py#L22)
-- [`encrypt(st, group, body)`](../desktop_app/group_session.py#L29)
-- [`open_message(st, token)`](../desktop_app/group_session.py#L42)
+- [`member(st, gid, c)`](../desktop_app/group_session.py#L18)
+- [`summary(st, group)`](../desktop_app/group_session.py#L25)
+- [`pause(st, k, item, rev, confirmed=False)`](../desktop_app/group_session.py#L28)
+- [`encrypt(st, group, body)`](../desktop_app/group_session.py#L35)
+- [`open_message(st, token)`](../desktop_app/group_session.py#L48)
 
 ## desktop_app/groupcard.py
 
 - [`previous_label(old, new)`](../desktop_app/groupcard.py#L12)
 - [`handle(app, text, quiet)`](../desktop_app/groupcard.py#L15)
-- [`resend(app, name)`](../desktop_app/groupcard.py#L39)
-- [`show(app, text, closed)`](../desktop_app/groupcard.py#L45)
-- [`review_request(app, text)`](../desktop_app/groupcard.py#L55)
-- [`start_request(app, k)`](../desktop_app/groupcard.py#L71)
+- [`resend(app, name)`](../desktop_app/groupcard.py#L40)
+- [`show(app, text, closed)`](../desktop_app/groupcard.py#L46)
+- [`review_request(app, text)`](../desktop_app/groupcard.py#L56)
+- [`start_request(app, k)`](../desktop_app/groupcard.py#L72)
 
 ## desktop_app/groupmail.py
 
-- [`seal_group(body, cards, me, limit=5, prefix=PREFIX, meta=None)`](../desktop_app/groupmail.py#L8)
-- [`read_group(token, me, details=False, prefix=PREFIX, include_meta=False)`](../desktop_app/groupmail.py#L32)
+- [`seal_group(body, cards, me, limit=5, prefix=PREFIX, meta=None)`](../desktop_app/groupmail.py#L9)
+- [`read_group(token, me, details=False, prefix=PREFIX, include_meta=False)`](../desktop_app/groupmail.py#L33)
 
 ## desktop_app/groupview.py
 
-- [`choose(app, done, reply=None)`](../desktop_app/groupview.py#L8)
+- [`edit(app, done, reply=None)`](../desktop_app/groupview.py#L8)
+- [`saved_group(st, k)`](../desktop_app/groupview.py#L133)
+- [`choose(app, done, reply=None)`](../desktop_app/groupview.py#L138)
+- [`pick(app, done, groups=False)`](../desktop_app/groupview.py#L150)
 
 ## desktop_app/hello.py
 
@@ -273,35 +277,33 @@
 ## desktop_app/identity_page.py
 
 - [`mycard(self)`](../desktop_app/identity_page.py#L14)
-- [`transfer(self, importing=False)`](../desktop_app/identity_page.py#L37)
-- [`reset_key(self)`](../desktop_app/identity_page.py#L42)
-- [`forget_old(self)`](../desktop_app/identity_page.py#L71)
+- [`transfer(self, importing=False)`](../desktop_app/identity_page.py#L38)
+- [`reset_key(self)`](../desktop_app/identity_page.py#L43)
+- [`forget_old(self)`](../desktop_app/identity_page.py#L72)
 
 ## desktop_app/inputbar.py
 
-- [`surface(app, anchor)`](../desktop_app/inputbar.py#L16)
-- [`reveal(w, target)`](../desktop_app/inputbar.py#L30)
-- [`notice(app, message, anchor)`](../desktop_app/inputbar.py#L39)
-- [`read_bar(app, author, body, h, group=None)`](../desktop_app/inputbar.py#L54)
+- [`surface(app, anchor)`](../desktop_app/inputbar.py#L17)
+- [`reveal(w, target)`](../desktop_app/inputbar.py#L31)
+- [`notice(app, message, anchor)`](../desktop_app/inputbar.py#L40)
+- [`read_bar(app, author, body, h, group=None)`](../desktop_app/inputbar.py#L55)
 ### InputBar
 
-- [`InputBar.__init__(self, app, h=None, name=None)`](../desktop_app/inputbar.py#L83)
-- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L140)
-- [`InputBar.check_focus(self)`](../desktop_app/inputbar.py#L144)
-- [`InputBar.reset_timer(self)`](../desktop_app/inputbar.py#L158)
-- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L162)
-- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L167)
-- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L174)
-- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L197)
-- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L207)
-- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L214)
-- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L225)
-- [`InputBar.search(self)`](../desktop_app/inputbar.py#L229)
-- [`InputBar.add(self)`](../desktop_app/inputbar.py#L232)
-- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L235)
-- [`InputBar.close(self)`](../desktop_app/inputbar.py#L249)
-- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L256)
-- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L263)
+- [`InputBar.__init__(self, app, h=None, name=None)`](../desktop_app/inputbar.py#L86)
+- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L134)
+- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L138)
+- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L143)
+- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L150)
+- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L173)
+- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L186)
+- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L193)
+- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L203)
+- [`InputBar.search(self)`](../desktop_app/inputbar.py#L206)
+- [`InputBar.add(self)`](../desktop_app/inputbar.py#L209)
+- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L212)
+- [`InputBar.close(self)`](../desktop_app/inputbar.py#L222)
+- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L229)
+- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L236)
 
 
 ## desktop_app/keyeditor.py
@@ -330,15 +332,16 @@
 - [`Directory.remember(self, email, expiry=None)`](../desktop_app/keyshare.py#L92)
 - [`Directory.refresh_actions(self)`](../desktop_app/keyshare.py#L106)
 - [`Directory.invalidate(self)`](../desktop_app/keyshare.py#L117)
-- [`Directory.address(self)`](../desktop_app/keyshare.py#L127)
-- [`Directory.begin(self, action)`](../desktop_app/keyshare.py#L129)
-- [`Directory.finish(self)`](../desktop_app/keyshare.py#L142)
-- [`Directory.send(self, path, email, action, pin=None)`](../desktop_app/keyshare.py#L158)
-- [`Directory.result(self, path, email, action, res)`](../desktop_app/keyshare.py#L193)
-- [`Directory.stop(self)`](../desktop_app/keyshare.py#L244)
-- [`Directory.cleanup(self)`](../desktop_app/keyshare.py#L252)
-- [`Directory.close(self)`](../desktop_app/keyshare.py#L256)
+- [`Directory.address(self)`](../desktop_app/keyshare.py#L129)
+- [`Directory.begin(self, action)`](../desktop_app/keyshare.py#L131)
+- [`Directory.finish(self)`](../desktop_app/keyshare.py#L144)
+- [`Directory.send(self, path, email, action, pin=None)`](../desktop_app/keyshare.py#L160)
+- [`Directory.result(self, path, email, action, res)`](../desktop_app/keyshare.py#L195)
+- [`Directory.stop(self)`](../desktop_app/keyshare.py#L246)
+- [`Directory.cleanup(self)`](../desktop_app/keyshare.py#L254)
+- [`Directory.close(self)`](../desktop_app/keyshare.py#L258)
 
+- [`hub(app)`](../desktop_app/keyshare.py#L264)
 
 ## desktop_app/local_storage.py
 
@@ -409,8 +412,12 @@
 - [`public(s)`](../desktop_app/message_codec.py#L17)
 - [`code(s)`](../desktop_app/message_codec.py#L27)
 - [`cipher(peer, other, prefix, enc=None)`](../desktop_app/message_codec.py#L28)
-- [`seal(body, to, me)`](../desktop_app/message_codec.py#L31)
-- [`read(token, me)`](../desktop_app/message_codec.py#L36)
+- [`seal(body, to, me)`](../desktop_app/message_codec.py#L33)
+- [`read(token, me)`](../desktop_app/message_codec.py#L38)
+
+## desktop_app/message_limits.py
+
+- [`capacity(chars, members=0, versioned=True)`](../desktop_app/message_limits.py#L3)
 
 ## desktop_app/migration.py
 
@@ -478,6 +485,13 @@
 - [`read_file(path)`](../desktop_app/qrshare.py#L35)
 - [`load(parent, clipboard=False)`](../desktop_app/qrshare.py#L40)
 
+## desktop_app/reading.py
+
+- [`size(app)`](../desktop_app/reading.py#L7)
+- [`pack_text(widget, panel)`](../desktop_app/reading.py#L10)
+- [`fit(widget, window, body)`](../desktop_app/reading.py#L17)
+- [`settings(app, parent)`](../desktop_app/reading.py#L37)
+
 ## desktop_app/recipient_scan.py
 
 - [`resolve(text, book)`](../desktop_app/recipient_scan.py#L17)
@@ -499,12 +513,13 @@
 
 ## desktop_app/roster_protocol.py
 
-- [`invite(st, name, cards, limit, old)`](../desktop_app/roster_protocol.py#L16)
-- [`receive(st, text, approve)`](../desktop_app/roster_protocol.py#L27)
-- [`request_change(st, item)`](../desktop_app/roster_protocol.py#L65)
-- [`inspect_request(st, text)`](../desktop_app/roster_protocol.py#L81)
-- [`approve_change(st, request)`](../desktop_app/roster_protocol.py#L100)
-- [`resend_token(st, item)`](../desktop_app/roster_protocol.py#L112)
+- [`save_roster(st, groups, key, prior)`](../desktop_app/roster_protocol.py#L16)
+- [`invite(st, name, cards, limit, old, replacement=None)`](../desktop_app/roster_protocol.py#L31)
+- [`receive(st, text, approve)`](../desktop_app/roster_protocol.py#L43)
+- [`request_change(st, item)`](../desktop_app/roster_protocol.py#L85)
+- [`inspect_request(st, text)`](../desktop_app/roster_protocol.py#L101)
+- [`approve_change(st, request)`](../desktop_app/roster_protocol.py#L120)
+- [`resend_token(st, item)`](../desktop_app/roster_protocol.py#L131)
 
 ## desktop_app/shell_view.py
 
@@ -513,8 +528,8 @@
 - [`layout(self, name, sub)`](../desktop_app/shell_view.py#L55)
 - [`panel(self)`](../desktop_app/shell_view.py#L63)
 - [`home(self)`](../desktop_app/shell_view.py#L67)
-- [`demo(self)`](../desktop_app/shell_view.py#L96)
-- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L100)
+- [`demo(self)`](../desktop_app/shell_view.py#L100)
+- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L104)
 
 ## desktop_app/shortcut_settings.py
 
@@ -531,23 +546,23 @@
 - [`spec(value)`](../desktop_app/shortcuts.py#L30)
 - [`validate(values)`](../desktop_app/shortcuts.py#L34)
 - [`load(data)`](../desktop_app/shortcuts.py#L56)
-- [`event_value(event)`](../desktop_app/shortcuts.py#L70)
+- [`event_value(event)`](../desktop_app/shortcuts.py#L72)
 ### NativeWindow
 
-- [`NativeWindow.__init__(self, events)`](../desktop_app/shortcuts.py#L85)
-- [`NativeWindow.dispatch(self, hwnd, msg, wp, lp)`](../desktop_app/shortcuts.py#L98)
-- [`NativeWindow.register(self, slot, value)`](../desktop_app/shortcuts.py#L103)
-- [`NativeWindow.release(self, slot)`](../desktop_app/shortcuts.py#L106)
-- [`NativeWindow.close(self)`](../desktop_app/shortcuts.py#L108)
+- [`NativeWindow.__init__(self, events)`](../desktop_app/shortcuts.py#L89)
+- [`NativeWindow.dispatch(self, hwnd, msg, wp, lp)`](../desktop_app/shortcuts.py#L102)
+- [`NativeWindow.register(self, slot, value)`](../desktop_app/shortcuts.py#L107)
+- [`NativeWindow.release(self, slot)`](../desktop_app/shortcuts.py#L110)
+- [`NativeWindow.close(self)`](../desktop_app/shortcuts.py#L112)
 
 ### Bindings
 
-- [`Bindings.__init__(self, backend, values)`](../desktop_app/shortcuts.py#L119)
-- [`Bindings.acquire(self, value)`](../desktop_app/shortcuts.py#L135)
-- [`Bindings.missing(self)`](../desktop_app/shortcuts.py#L139)
-- [`Bindings.action(self, slot)`](../desktop_app/shortcuts.py#L141)
-- [`Bindings.apply(self, values, persist)`](../desktop_app/shortcuts.py#L143)
-- [`Bindings.close(self)`](../desktop_app/shortcuts.py#L169)
+- [`Bindings.__init__(self, backend, values)`](../desktop_app/shortcuts.py#L123)
+- [`Bindings.acquire(self, value)`](../desktop_app/shortcuts.py#L139)
+- [`Bindings.missing(self)`](../desktop_app/shortcuts.py#L143)
+- [`Bindings.action(self, slot)`](../desktop_app/shortcuts.py#L145)
+- [`Bindings.apply(self, values, persist)`](../desktop_app/shortcuts.py#L147)
+- [`Bindings.close(self)`](../desktop_app/shortcuts.py#L173)
 
 
 ## desktop_app/snapshot_codec.py

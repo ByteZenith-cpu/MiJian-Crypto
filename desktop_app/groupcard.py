@@ -29,8 +29,9 @@ def handle(app,text,quiet):
         if not quiet:mb.showwarning('MiJian',lang('未保存。请检查名片是否完整、是否发给当前身份，或检查磁盘权限。','Could not save. Check the invitation, identity and storage.'))
         return
     if app.page==app.group_title():app.group_contacts()
+    elif app.page in ('通讯录','Contacts'):app.group_contacts()
     item=app.st.data['groups'][key]
-    note=status+' · '+key+'\n'+lang('发起人：','From: ')+app.st.author(item['owner'])+'\n'+lang('通讯录 → 群聊。请先核对名单。','Contacts → Groups. Check members first.')
+    note=status+' · '+key+'\n'+lang('发起人：','From: ')+app.st.author(item['owner'])+'\n'+lang('通讯录 → 群聊 → 查看成员。核对名单后再发信，群信对全群可读。','Contacts → Groups. Check members first.')
     if quiet:
         import inputbar
         app.popup=inputbar.notice(app,note,inputbar.d.input_anchor(inputbar.d.foreground()))

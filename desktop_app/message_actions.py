@@ -14,7 +14,7 @@ def personal(self,token=None):
         self.memo.win.lift()
         return
     if self.writer:
-        self.writer.lift()
+        self.writer.input_bar.draft.focus_force()
         return
     if self.popup and self.popup.winfo_exists():self.popup.destroy()
     self.clear_result()
@@ -40,19 +40,19 @@ def quick(self):
     if self.toolbar:self.toolbar.hide()
     if self.writer and self.writer.winfo_exists():
         if self.st.data.get('repeat_write',True) and self.writer.focus_displayof() and self.writer.focus_displayof().winfo_toplevel()==self.writer:self.submit()
-        else:self.writer.lift()
+        else:self.writer.input_bar.draft.focus_force()
         return
     self.write_to(d.foreground())
 
 
 def write_to(self,h):
-    if self.writer:return self.writer.lift()
+    if self.writer:return self.writer.input_bar.draft.focus_force()
     if self.popup and self.popup.winfo_exists():self.popup.destroy()
     inputbar.InputBar(self,h)
 
 
 def compose(self,name):
-    if self.writer:self.writer.lift();return
+    if self.writer:self.writer.input_bar.draft.focus_force();return
     inputbar.InputBar(self,name=name)
 
 
@@ -74,10 +74,18 @@ def decrypt(self,s=None,quiet=False):
             author,plain,group=group_session.open_message(self.st,content.strip())
         else:author,plain=self.st.decrypt(content)
     except Exception:
-        if not quiet and content.strip().startswith('MJG1.'):
-            mb.showwarning('MiJian',i18n.lang('无法读群信。请确认你在收件名单中，密文完整且名片未更换。','Cannot open group message. Check membership, key and ciphertext.'))
-            return
-        if not quiet:mb.showwarning(tr('未能解密'),tr('请复制完整的 MJN1. 备忘录，或发给本机的 MJA1. / MJK1. 密文。'))
+        if not quiet:
+            from message_codec import decode
+            token=content.strip()
+            try:
+                if token[:5] not in ('MJG1.','MJA1.','MJK1.') or len(token)>4096:raise ValueError()
+                packet=decode(token[5:])
+                if len(packet)<{'MJA1.':81,'MJK1.':49,'MJG1.':430}[token[:5]]:raise ValueError()
+            except ValueError:
+                reason=i18n.lang('密文格式错误或复制不完整，请重新复制整条消息。','Invalid format. Copy the whole message again.')
+            else:
+                reason=i18n.lang('密文校验失败。消息可能被修改、截断，或没有发给当前身份。','Verification failed. Check the message and identity.')
+            mb.showwarning(tr('未能解密'),reason,parent=self.r)
         return
     self.clear_result()
     if self.popup and self.popup.winfo_exists():self.popup.destroy()

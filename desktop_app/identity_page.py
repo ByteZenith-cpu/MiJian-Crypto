@@ -14,6 +14,7 @@ from ui_widgets import INK, WHITE, FONT, frame, text, button
 def mycard(self):
     self.layout(tr('我的名片'),tr('把这张公开名片发给好友，让对方可以给你加密写信。'))
     p=self.panel();token=card(self.st.me)
+    text(p,i18n.lang('在线查找  ','Find online  ')+keyshare.KEY_URL,14,False).pack()
     qr=qrcode.make(token,box_size=5,border=4).get_image()
     self.qr=ImageTk.PhotoImage(qr);tk.Label(p,image=self.qr,bd=0,bg=WHITE).pack()
     text(p,tr('本机安全码    ')+code(token),15,True).pack(anchor='center',pady=(4,14))
@@ -31,7 +32,7 @@ def mycard(self):
     export.configure(fg='#B42318',activeforeground='#B42318')
     export.pack(side='left',padx=(8,0))
     button(foot,i18n.lang('导出二维码','Save QR code'),lambda:qrshare.save(self.r,token)).pack(side='left',padx=8)
-    button(foot,i18n.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
+    button(foot,i18n.lang('分享和查找公钥','Share and find keys'),lambda:keyshare.hub(self),True).pack(side='right')
 
 
 def transfer(self,importing=False):

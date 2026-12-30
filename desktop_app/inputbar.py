@@ -1,5 +1,6 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
-import group_session
+import group_session, reading
+from message_limits import capacity
 from i18n import tr, lang
 import tkinter as tk
 import groupview
@@ -53,28 +54,30 @@ def notice(app,message,anchor):
 
 def read_bar(app,author,body,h,group=None):
     w,head=surface(app,d.input_anchor(h))
-    label(head,tr('15 秒  ·  Esc'),12).pack(side='right')
+    seconds=app.st.data.get('read_seconds',60)
+    caption=f'{seconds} s  ×' if seconds else '×'
+    tk.Button(head,text=caption,command=w.destroy,font=(FONT,-16),bd=0,bg=WHITE).pack(side='right')
     label(head,author,14,INK,True,wraplength=280,justify='left').pack(side='left')
-    t=tk.Text(w,font=(FONT,-17),width=42,height=2,wrap='char',relief='flat',
+    panel=tk.Frame(w,bg=WHITE)
+    panel.pack(fill='x',padx=9,pady=(1,9))
+    t=tk.Text(panel,font=(FONT,-reading.size(app)),width=42,height=2,wrap='char',relief='flat',
               padx=12,pady=6,bg='#F4F6FF',fg=INK,exportselection=False)
     t.insert('1.0',body)
     t.config(state='disabled')
-    t.pack(fill='x',padx=9,pady=(1,9))
+    reading.pack_text(t,panel)
     if group:
         row=tk.Frame(w,bg=WHITE);row.pack(fill='x',padx=10,pady=(0,8))
         def reply():
             w.destroy()
             groupview.choose(app,lambda g:app.compose(g) if g else None,group)
         tk.Button(row,text=lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
-        label(row,group_session.summary(app.st,group),12,wraplength=330,justify='left').pack(side='left')
+        label(row,lang(f'全群 {len(group.others)+1} 人',f'All {len(group.others)+1} members'),12,wraplength=330,justify='left').pack(side='left')
     t.bind('<<Copy>>',lambda e:'break')
     w.bind('<Escape>',lambda e:w.destroy())
-    w.after(15000,w.destroy)
+    if seconds:w.after(seconds*1000,w.destroy)
     reveal(w,t)
     def fit():
-        rows=t.count('1.0','end','displaylines')[0]
-        t.config(height=min(7,max(1,rows)))
-        if rows>7:label(head,tr('滚动查看'),12,BLUE).pack(side='right',padx=5)
+        reading.fit(t,w,body)
         d.position_bar(w,w.anchor)
     w.after(50,fit)
     return w
@@ -85,8 +88,6 @@ class InputBar:
         app.clear_result()
         self.name=self.token=None
         self.identity=card(app.st.me)
-        self.timer=None
-        self.lost_focus=False
         self.closed=False
         self.win,head=surface(app,d.input_anchor(h))
         w=self.win
@@ -96,24 +97,17 @@ class InputBar:
         close=label(head,'×',19,GRAY,cursor='hand2')
         close.pack(side='right',padx=(10,0))
         close.bind('<Button-1>',self.cancel)
-        self.pick=tk.Menubutton(head,text=tr('选联系人 ▾'),bg=WHITE,fg=INK,activebackground='#EDF0FF',
+        self.pick=tk.Button(head,command=self.search,text=tr('选联系人 ▾'),bg=WHITE,fg=INK,activebackground='#EDF0FF',
                                 font=(FONT,-14,'bold'),relief='flat',padx=3,pady=0,cursor='hand2',
                                 wraplength=150,justify='left')
         self.pick.pack(side='left')
-        self.menu=menu=tk.Menu(self.pick,tearoff=False,font=(FONT,-14))
-        menu.add_command(label=tr('搜索联系人…'),command=lambda:w.after_idle(self.search))
-        menu.add_command(label=tr('框选群名、备注名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
-        menu.add_command(label=tr('＋ 添加联系人'),command=lambda:w.after_idle(self.add))
-        menu.add_command(label=lang('群聊 · 选成员…','Group message…'),command=lambda:w.after_idle(self.groups))
-        menu.add_separator()
-        for person in sorted(app.st.book)[:12]:
-            menu.add_command(label=person,command=lambda n=person:self.select(n))
-        self.pick.configure(menu=menu)
-        self.draft=tk.Text(w,font=(FONT,-18),width=42,height=1,wrap='char',bd=0,relief='flat',
+        panel=tk.Frame(w,bg=WHITE)
+        panel.pack(fill='x',padx=8,pady=(8,0),before=head)
+        self.draft=tk.Text(panel,font=(FONT,-reading.size(app)),width=42,height=1,wrap='char',bd=0,relief='flat',
                            padx=10,pady=8,insertbackground=BLUE,insertwidth=2,bg='#F0F3FF',
                            fg=INK,undo=False,exportselection=False)
         t=self.draft
-        t.pack(fill='x',padx=8,pady=(8,0),before=head)
+        reading.pack_text(t,panel)
         head.pack_configure(pady=(5,6))
         self.send_key=app.shortcuts['S']
         self.key_hint='' if self.send_key==sc.OFF else '  '+app.key_label('S')
@@ -127,37 +121,19 @@ class InputBar:
         self.counter=label(w,'',12)
         w.bind('<Escape>',self.cancel)
         w.protocol('WM_DELETE_WINDOW',self.cancel)
-        t.bind('<KeyPress>',self.on_key)
+        for sequence in ('<KeyPress>', '<Control-Return>', '<Control-KP_Enter>', '<Control-Linefeed>'):
+            t.bind(sequence,self.on_key)
         t.bind('<<Modified>>',self.changed)
         for event in ('<<Copy>>','<<Cut>>'):
             t.bind(event,lambda e:'break')
-        self.reset_timer()
         if name:self.select(name)
         else:self.fallback(tr('请选择收件人'))
         reveal(w,t)
-        w.after(300,self.check_focus)
+
 
     def on_key(self,event):
-        if self.send_key!=sc.OFF and sc.event_value(event)==self.send_key:
+        if self.send_key != sc.OFF and sc.event_value(event)==self.send_key:
             return self.send()
-
-    def check_focus(self):
-        if self.closed:return
-        if self.win.state()=='withdrawn' or self.win.grab_current():
-            self.lost_focus=False
-            self.win.after(250,self.check_focus)
-            return
-        current=self.win.focus_displayof()
-        lost=not current or current.winfo_toplevel()!=self.win
-        if lost and self.lost_focus:
-            self.close()
-            return
-        self.lost_focus=lost
-        self.win.after(250,self.check_focus)
-
-    def reset_timer(self):
-        if self.timer:self.win.after_cancel(self.timer)
-        self.timer=self.win.after(180000,self.close)
 
     def fallback(self,reason):
         name=self.app.st.last_recipient()
@@ -176,7 +152,7 @@ class InputBar:
             self.name,self.token=name.name,name
             from recipient_scan import group_title
             self.pick.config(text=lang('群 · ','Group · ')+(group_title(name.name) or name.name)+' ▾')
-            self.hint.config(text=group_session.summary(self.app.st,name),fg=BLUE,wraplength=190)
+            self.hint.config(text=lang(f'全群 {len(name.others)+1} 人',f'All {len(name.others)+1} members'),fg=BLUE,wraplength=190)
             self.action.config(text=lang('群加密','Encrypt')+self.key_hint)
             self.validate()
             return
@@ -197,25 +173,27 @@ class InputBar:
     def validate(self):
         body=self.draft.get('1.0','end-1c')
         size=len(body.encode())
-        self.counter.config(text=f'{size} / 1200 '+tr('字节'),fg=RED if size>1200 else GRAY)
-        if size>=900:self.counter.pack(anchor='e',padx=12,pady=(0,5))
-        else:self.counter.pack_forget()
-        enabled=self.token and body.strip() and size<=1200
+        group=isinstance(self.token,group_session.Group)
+        members=len(self.token.others)+1 if group else 0
+        limit=capacity(self.app.st.data.get('cipher_chars',2048),members,group and bool(self.token.gid))
+        warning=lang('  ·  超过 1200 字节，请收件人升级至 1.6.5','  ·  Requires 1.6.5') if size>1200 else ''
+        self.counter.config(text=f'{size} / {limit} '+tr('字节')+warning,fg=RED if size>limit else GRAY)
+        self.counter.pack(anchor='e',padx=12,pady=(0,5))
+        enabled=self.token and body.strip() and size<=limit
         self.action.config(state='normal' if enabled else 'disabled')
         return body
 
     def changed(self,event=None):
         if self.closed or not self.draft.edit_modified():return
         self.draft.edit_modified(False)
-        self.reset_timer()
         self.validate()
-        self.win.after(10,self.resize)
+        if getattr(self,'resizing',None):self.win.after_cancel(self.resizing)
+        self.resizing=self.win.after(30,self.resize)
 
     def resize(self):
+        self.resizing=None
         if self.closed:return
-        lines=self.draft.count('1.0','end','displaylines')[0]
-        height=min(5,max(1,lines))
-        if int(self.draft['height'])!=height:self.draft.config(height=height)
+        reading.fit(self.draft,self.win,self.draft.get('1.0','end-1c'))
         self.win.update_idletasks()
         if (self.win.winfo_reqheight()!=self.win.winfo_height() or
             self.win.winfo_reqwidth()!=self.win.winfo_width()):
@@ -223,26 +201,21 @@ class InputBar:
         self.draft.see('insert')
 
     def groups(self):
-        current=self.token if isinstance(self.token,group_session.Group) else None
-        self.open_picker(lambda done:groupview.choose(self.app,done,current))
+        self.open_picker(lambda done:groupview.pick(self.app,done,True))
 
     def search(self):
-        self.open_picker(self.app.find_contact)
+        self.open_picker(lambda done:groupview.pick(self.app,done))
 
     def add(self):
         self.open_picker(self.app.add,True)
 
     def open_picker(self,dialog,adding=False):
-        self.reset_timer()
         self.win.withdraw()
         def resume(name):
             if self.closed:return
             if name:
-                if adding and len(self.app.st.book)<=12:
-                    self.menu.add_command(label=name,command=lambda:self.select(name))
                 self.select(name)
             elif not self.token:self.no_match(tr('请选择收件人'))
-            self.lost_focus=False
             self.win.after(60,lambda:None if self.closed else reveal(self.win,self.draft))
         dialog(done=resume)
 
@@ -261,7 +234,10 @@ class InputBar:
         return 'break'
 
     def send(self,event=None):
-        if self.closed or not self.token:return 'break'
+        if self.closed:return 'break'
+        if not self.token:
+            self.no_match(tr('请选择收件人'))
+            return 'break'
         try:
             st=self.app.st
             peer=st.book.get(self.name,{})
@@ -273,6 +249,7 @@ class InputBar:
             if group:
                 encrypted=group_session.encrypt(st,self.token,body)
             else:encrypted=seal(body,self.token,st.me)
+            need(len(encrypted)<=self.app.st.data.get("cipher_chars",2048))
         except Exception:
             self.hint.config(text=lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,group_session.Group) else tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
@@ -292,6 +269,7 @@ class InputBar:
         d.position_bar(w,anchor)
         w.deiconify()
         copied=self.output.copy()
+        if copied:w.after(10000,lambda:self.app.clear_result() if self.app.result==w else None)
         if self.h:
             if sys.platform=="darwin":d.restore(self.h)
             else:d.u.SetForegroundWindow(d.w.HWND(self.h))

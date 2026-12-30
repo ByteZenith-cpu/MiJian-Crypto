@@ -104,12 +104,25 @@ def bar_tests(app,peer,ok):
         assert not sent
         bar.select('张小明',False)
         assert bar.name=='张小明'
-        bar.draft.insert('end','字'*400)
+        bar.draft.insert('end','字'*500)
+        app.r.update()
+        bar.resize()
+        assert int(bar.draft['height'])>2
+        bar.search()
+        app.r.update()
+        picker=app.r.grab_current()
+        picker.event_generate('<Escape>')
+        app.r.update()
+        assert bar.draft.get('1.0','end-1c')=='测试中文输入'+'字'*500
+        bar.win.deiconify()
+        bar.draft.focus_force()
         bar.send()
         assert not sent and bar.counter['fg']==inputbar.RED
         bar.draft.delete('1.0','end')
         bar.draft.insert('1.0','密笺输入栏')
-        bar.send()
+        app.r.update()
+        bar.draft.event_generate('<Control-Return>')
+        app.r.update()
         assert len(sent)==1 and sent[0].startswith('MJA1.')
         assert peer.decrypt(sent[0])[1]=='密笺输入栏' and not app.writer
         bar=inputbar.InputBar(app,name='张小明')

@@ -28,9 +28,11 @@ def code(s):return digest(raw(public(s)))[:16].hex(' ',2).upper()
 def cipher(peer,other,prefix,enc=None):
     return HPKE.new(receiver_key=peer,sender_key=other,enc=enc,
         info=prefix.encode(),aead_id=HPKE.AEAD.CHACHA20_POLY1305)
+from message_limits import capacity, MAX_CHARS
+
 def seal(body,to,me):
     data=body.encode()
-    need(body.strip() and len(data)<=1200,tr('请输入 1 至 1200 字节的消息'))
+    need(body.strip() and len(data)<=capacity(MAX_CHARS))
     ctx=cipher(public(to),me,'MJA1.')
     return 'MJA1.'+encode(raw(me)+ctx.enc+ctx.seal(data))
 def read(token,me):
@@ -39,10 +41,10 @@ def read(token,me):
         from groupmail import read_group
         return read_group(token,me)
     prefix=token[:5]
-    need(len(token)<=2048 and prefix in ('MJK1.','MJA1.'),tr('请先复制整条 MJA1. 或 MJK1. 密文'))
+    need(len(token)<=MAX_CHARS and prefix in ('MJK1.','MJA1.'),tr('请先复制整条 MJA1. 或 MJK1. 密文'))
     packet=decode(token[5:]); sender=None
     if prefix=='MJA1.':
         sender=DH.import_x25519_public_key(packet[:32]); packet=packet[32:]
-    need(49<=len(packet)<=1248)
+    need(49<=len(packet)<=capacity(MAX_CHARS)+48)
     data=cipher(me,sender,prefix,packet[:32]).unseal(packet[32:])
     return data.decode(),card(sender) if sender else None
