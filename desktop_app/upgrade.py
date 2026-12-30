@@ -4,7 +4,8 @@ import hashlib,os,sys,json,base64,tempfile,shutil,subprocess as sp,time,re
 from pathlib import Path
 from Crypto.Signature import eddsa
 from Crypto.PublicKey import ECC
-from core import need, ROOT, protect
+from message_codec import need
+from local_storage import ROOT, protect
 import network
 from version import VERSION
 from trust import VERIFY_KEY

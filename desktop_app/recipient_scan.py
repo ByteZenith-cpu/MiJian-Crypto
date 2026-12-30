@@ -1,5 +1,6 @@
 """One explicit, single-line screen selection. No saved capture region."""
-from i18n import tr
+import group_session
+from i18n import tr, lang
 import asyncio
 import ctypes as c
 from ctypes import wintypes as w
@@ -7,7 +8,8 @@ import re
 import threading
 import tkinter as tk
 from PIL import Image
-from core import match,need,norm
+from contact_rules import match, norm
+from message_codec import need
 import sys
 if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
@@ -26,8 +28,8 @@ def group_title(text):
     return re.sub(r'\s*[(（]\s*[0-9０-９]+\s*[)）]$', '', norm(text)).strip()
 
 def target(text,st):
-    from core import card
-    from groupview import Group
+    from message_codec import card
+    from group_session import Group
     query,person=resolve(text,st.book)
     raw=norm(text)
     if not raw or any(c in raw for c in ('…','...','\n','\r')):return query,None,False
@@ -173,13 +175,13 @@ class Selection:
         import groupview
         from tkinter import messagebox as mb
         query,name,group=target(text,self.app.st)
-        if isinstance(name,groupview.Group):
-            if any(token not in groupview.names(self.app.st) for token in name.others):
-                if not mb.askokcancel('MiJian',groupview.lang('群内含未保存的公钥，请核对名单。','Check unknown keys in this group.')+'\n'+groupview.summary(self.app.st,name),default='cancel',parent=self.app.r):
+        if isinstance(name,group_session.Group):
+            if any(token not in group_session.names(self.app.st) for token in name.others):
+                if not mb.askokcancel('MiJian',lang('群内含未保存的公钥，请核对名单。','Check unknown keys in this group.')+'\n'+group_session.summary(self.app.st,name),default='cancel',parent=self.app.r):
                     return self.done(None)
             self.done(name)
         elif group:
-            choice=mb.askyesnocancel('MiJian',groupview.lang('群名存在冲突或名单需核对。选「是」手动选群，选「否」查找个人。','Ambiguous group or roster. Yes: choose group. No: search contacts.'),default='cancel',parent=self.app.r)
+            choice=mb.askyesnocancel('MiJian',lang('群名存在冲突或名单需核对。选「是」手动选群，选「否」查找个人。','Ambiguous group or roster. Yes: choose group. No: search contacts.'),default='cancel',parent=self.app.r)
             if choice is None:self.done(None)
             elif choice:groupview.choose(self.app,self.done)
             else:self.app.find_contact(self.done,query=query,scanned=True)

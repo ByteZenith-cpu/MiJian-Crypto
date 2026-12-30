@@ -1,7 +1,7 @@
 """MJG1: one fresh content key, authenticated HPKE envelope per member."""
 import secrets,hmac
 from Crypto.Cipher import ChaCha20_Poly1305
-from core import raw,card,public,need,cipher,encode,decode,digest
+from message_codec import raw, card, public, need, cipher, encode, decode, digest
 
 PREFIX='MJG1.'
 

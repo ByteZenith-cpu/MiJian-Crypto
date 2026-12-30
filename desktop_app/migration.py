@@ -9,7 +9,8 @@ from pathlib import Path
 from network import local_path
 from Crypto.Cipher import AES
 from Crypto.Protocol import DH
-from core import card,code,decode,need,norm,public,contact_email
+from message_codec import card, code, decode, need, public
+from contact_rules import norm, contact_email
 
 MAGIC=b'MJB1.'
 LOCKED=b'MJB2.'
@@ -143,9 +144,8 @@ class ImportPlan:
             known.add(token)
     def commit(self,state):
         need(self.original==state.data['key'],tr('本机身份有变化，请重新导入'))
-        from core import card
+        from message_codec import card
         groups={k:dict(v,local=v.get('local',card(state.me))) for k,v in state.data.get('groups',{}).items()}
         account=dict(state.data,key=self.current,previous=self.previous,book=self.book,groups=groups)
         account.pop('last_recipient',None)
-        state._write(account)
-        state.data,state.me,state.book=account,self.me,self.book
+        state.commit(account)

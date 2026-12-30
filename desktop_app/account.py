@@ -2,26 +2,15 @@
 import multiprocessing as mp
 import time,secrets,tkinter as tk
 from tkinter import messagebox as mb,simpledialog
-from types import SimpleNamespace
+from account_worker import worker
 import cloud,network,migration,i18n
-from core import card,code,contact_email
+from message_codec import card, code
+from contact_rules import contact_email
 from i18n import lang as L
 from transferwindow import button
-from inputbar import FONT,WHITE,BLUE,INK,RED
+from compact_widgets import FONT,WHITE,BLUE,INK,RED
 
 def title():return L('我的账号','Account')
-def worker(sender,language,op,data,args):
-    i18n.set_language(language)
-    try:
-        if op in ('sync','restore'):
-            st=SimpleNamespace(data=data,book=data['book'],me=migration.identity(data['key']))
-            result=cloud.sync(st,op=='restore')
-        else:result=cloud.request(op,data,**args)
-        sender.send((True,result))
-    except cloud.Problem as error:sender.send((False,str(error)))
-    except Exception:sender.send((False,L('操作失败，请检查网络和服务配置。','Check network and service configuration.')))
-    finally:sender.close()
-
 def stop(a):
     job=getattr(a,'cloud_job',None)
     if job:
@@ -36,9 +25,7 @@ def notify(a,msg):
     if a.page==title():show(a)
 
 def persist(a,data):
-    a.st._write(data)
-    a.st.data=data
-    a.st.book=data['book']
+    a.st.commit(data)
 
 def start(a,op,done,data=None,**args):
     if a.locked:return

@@ -1,5 +1,6 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
-from i18n import tr
+import group_session
+from i18n import tr, lang
 import tkinter as tk
 import groupview
 from PIL import ImageTk,Image
@@ -8,18 +9,9 @@ if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
 import shortcuts as sc
 from cipherbox import CipherBox
-from core import seal,card,need
+from message_codec import seal, card, need
 
-BLUE='#4163B6'
-INK='#131C40'
-GRAY='#566280'
-RED='#A62C3A'
-WHITE='#FFFFFF'
-FONT='PingFang SC' if sys.platform=='darwin' else 'Microsoft YaHei UI'
-
-def label(parent,title,size=13,fg=GRAY,bold=False,**kw):
-    return tk.Label(parent,text=title,font=(FONT,-size,'bold' if bold else 'normal'),
-                    bg=WHITE,fg=fg,padx=0,pady=0,bd=0,anchor='w',**kw)
+from compact_widgets import BLUE, INK, GRAY, RED, WHITE, FONT, label
 
 def surface(app,anchor):
     w=tk.Toplevel(app.r,bg=WHITE,highlightbackground='#AFB8E8',highlightcolor=BLUE,highlightthickness=1)
@@ -73,8 +65,8 @@ def read_bar(app,author,body,h,group=None):
         def reply():
             w.destroy()
             groupview.choose(app,lambda g:app.compose(g) if g else None,group)
-        tk.Button(row,text=groupview.lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
-        label(row,groupview.summary(app.st,group),12,wraplength=330,justify='left').pack(side='left')
+        tk.Button(row,text=lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
+        label(row,group_session.summary(app.st,group),12,wraplength=330,justify='left').pack(side='left')
     t.bind('<<Copy>>',lambda e:'break')
     w.bind('<Escape>',lambda e:w.destroy())
     w.after(15000,w.destroy)
@@ -112,7 +104,7 @@ class InputBar:
         menu.add_command(label=tr('搜索联系人…'),command=lambda:w.after_idle(self.search))
         menu.add_command(label=tr('框选群名、备注名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
         menu.add_command(label=tr('＋ 添加联系人'),command=lambda:w.after_idle(self.add))
-        menu.add_command(label=groupview.lang('群聊 · 选成员…','Group message…'),command=lambda:w.after_idle(self.groups))
+        menu.add_command(label=lang('群聊 · 选成员…','Group message…'),command=lambda:w.after_idle(self.groups))
         menu.add_separator()
         for person in sorted(app.st.book)[:12]:
             menu.add_command(label=person,command=lambda n=person:self.select(n))
@@ -180,12 +172,12 @@ class InputBar:
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
 
     def select(self,name,previous=False):
-        if isinstance(name,groupview.Group):
+        if isinstance(name,group_session.Group):
             self.name,self.token=name.name,name
             from recipient_scan import group_title
-            self.pick.config(text=groupview.lang('群 · ','Group · ')+(group_title(name.name) or name.name)+' ▾')
-            self.hint.config(text=groupview.summary(self.app.st,name),fg=BLUE,wraplength=190)
-            self.action.config(text=groupview.lang('群加密','Encrypt')+self.key_hint)
+            self.pick.config(text=lang('群 · ','Group · ')+(group_title(name.name) or name.name)+' ▾')
+            self.hint.config(text=group_session.summary(self.app.st,name),fg=BLUE,wraplength=190)
+            self.action.config(text=lang('群加密','Encrypt')+self.key_hint)
             self.validate()
             return
         dest=self.app.st.book[name]
@@ -231,7 +223,7 @@ class InputBar:
         self.draft.see('insert')
 
     def groups(self):
-        current=self.token if isinstance(self.token,groupview.Group) else None
+        current=self.token if isinstance(self.token,group_session.Group) else None
         self.open_picker(lambda done:groupview.choose(self.app,done,current))
 
     def search(self):
@@ -273,16 +265,16 @@ class InputBar:
         try:
             st=self.app.st
             peer=st.book.get(self.name,{})
-            group=isinstance(self.token,groupview.Group)
+            group=isinstance(self.token,group_session.Group)
             need(self.identity==card(st.me))
             if not group:need(peer.get('card')==self.token)
             body=self.validate()
             if self.action['state']=='disabled':return 'break'
             if group:
-                encrypted=groupview.encrypt(st,self.token,body)
+                encrypted=group_session.encrypt(st,self.token,body)
             else:encrypted=seal(body,self.token,st.me)
         except Exception:
-            self.hint.config(text=groupview.lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,groupview.Group) else tr('未完成，请检查名片及正文'),fg=RED)
+            self.hint.config(text=lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,group_session.Group) else tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
         try:
             if not group:st.remember(self.token)

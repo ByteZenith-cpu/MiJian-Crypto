@@ -2,7 +2,8 @@ from i18n import tr
 import ctypes as c, ctypes.wintypes as w
 from pathlib import Path
 from PIL import Image,ImageOps
-from core import need, norm
+from message_codec import need
+from contact_rules import norm
 u,k=c.windll.user32,c.windll.kernel32
 u.GetForegroundWindow.restype=w.HWND
 u.GetAncestor.restype=w.HWND

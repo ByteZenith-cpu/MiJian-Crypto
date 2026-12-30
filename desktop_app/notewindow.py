@@ -5,7 +5,7 @@ import notes
 import sys
 if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
-from inputbar import label,BLUE,INK,WHITE,GRAY,FONT,RED
+from compact_widgets import label,BLUE,INK,WHITE,GRAY,FONT,RED
 from cipherbox import CipherBox
 
 class NoteWindow:

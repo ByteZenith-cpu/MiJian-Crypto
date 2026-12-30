@@ -4,7 +4,7 @@ import hashlib
 import secrets
 import unicodedata
 from Crypto.Cipher import AES
-from core import encode,decode,need
+from message_codec import encode, decode, need
 
 PREFIX='MJN1.'
 LIMIT=32768

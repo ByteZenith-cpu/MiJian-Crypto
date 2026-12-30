@@ -88,10 +88,9 @@ def configure(app):
             target=st.data.copy()
             if remove:target.pop('app_lock',None)
             else:target['app_lock']=account['app_lock']
-            try:st._write(target)
+            try:st.commit(target)
             except OSError:
                 error.config(text=t('保存失败','Could not save'));return
-            st.data=target
             w.destroy()
             app.settings()
             register(app)

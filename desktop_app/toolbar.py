@@ -5,7 +5,7 @@ from PIL import Image, ImageTk
 import sys
 if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
-from inputbar import BLUE,INK,WHITE,FONT
+from compact_widgets import BLUE,INK,WHITE,FONT
 
 def toolbar_position(box,offset):
     x,y,width,height,dpi=box
@@ -123,11 +123,10 @@ class Toolbar:
             from tkinter import messagebox
             a=self.app
             account=dict(a.st.data,toolbar=False)
-            try:a.st._write(account)
+            try:a.st.commit(account)
             except (OSError,ValueError):
                 messagebox.showerror(tr('切换失败'),tr('无法保存加密栏设置，请检查账户权限。'),parent=a.r)
                 return
-            a.st.data=account
             self.hide()
             if a.page==tr('设置与更新'):a.settings()
         elif self.app.global_bar.get():

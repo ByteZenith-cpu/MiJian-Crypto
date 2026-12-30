@@ -3,7 +3,7 @@ from i18n import tr
 import tkinter as tk
 import unicodedata
 from functools import lru_cache
-from inputbar import BLUE,GRAY,INK,WHITE,FONT,label
+from compact_widgets import BLUE,GRAY,INK,WHITE,FONT,label
 
 def fold(s):
     return unicodedata.normalize('NFKC',s).casefold()

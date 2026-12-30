@@ -24,7 +24,7 @@ def key(create):
     raise OSError('Keychain unavailable: '+str(status))
 
 def protect(data,unlock=False):
-    from core import ROOT
+    from local_storage import ROOT
     secret=key(not unlock and not (ROOT/'account.macos').exists())
     if unlock:
         if len(data)<32 or data[:4]!=b'MJS1':raise ValueError('Invalid local store')

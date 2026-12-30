@@ -10,13 +10,13 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-## Windows 1.6.3 · 模块重构与接口文档
+## Windows 1.6.4 · 桌面端模块拆分
 
-- 公钥目录与云同步共用禁止 HTTP 跳转的规则，各自处理服务错误。
-- 统一账户、二维码和群聊界面的中英文文字选择。
-- 公开 [开发指南](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/DEVELOPMENT.md)、[HTTP API](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/docs/API.md) 和 [桌面接口索引](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/docs/INTERFACES.md)。
+- 拆分消息收发、联系人、群聊、账户同步和更新模块。
+- 统一账户保存流程，写入成功后再切换密钥和通讯录。
+- 更新 [开发指南](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.4/DEVELOPMENT.md)、[HTTP API](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.4/docs/API.md) 和 [桌面接口索引](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.4/docs/INTERFACES.md)。
 
-This maintenance release shares language and redirect handling across modules and documents the desktop and HTTP interfaces. Existing keys and message formats remain compatible.
+This release separates desktop features and centralizes account writes. Existing keys and message formats remain compatible.
 
 **升级会保留身份和通讯录。** 已有联系人时默认在托盘运行，点密笺图标打开管理页。旧版用户也可在「设置与更新」检查更新。
 

@@ -4,8 +4,8 @@ import tkinter as tk
 from tkinter import filedialog,messagebox as mb
 from datetime import datetime
 from pathlib import Path
-from inputbar import label,INK,GRAY,WHITE,BLUE,FONT,RED
-from core import card,code
+from compact_widgets import label,INK,GRAY,WHITE,BLUE,FONT,RED
+from message_codec import card, code
 from migration import LOCKED,CLEAR,MAGIC,MAX_FILE,ImportPlan,read_file,export_file
 
 def button(parent,title,fn,primary=False):

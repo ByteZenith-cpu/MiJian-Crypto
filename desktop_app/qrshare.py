@@ -2,7 +2,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageGrab
 import qrcode
 import zxingcpp
-from core import card, public
+from message_codec import card, public
 from i18n import lang
 
 
