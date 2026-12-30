@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
   "version": "1.6.9",
-  "size": 25567567,
+  "size": 25568918,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "66e4703aa3bbaff0e42a8c0a58333e67feecbe1ec21287fec7e4a39d568b5dbe",
-  "setup_sha256": "90e8d9728776ce44b815980bd76e779f257428a4d0c7e9961b9fbdd4c849456d",
+  "sha256": "e3516fec7bff402bacd60899736c4452fada538317eacad21da31cbf6dfbae55",
+  "setup_sha256": "6d0ca9f13e3ad1036305eba22a4ac5e5815288097e2e050079a613e477dd8f2b",
   "notes": "邮箱登录后可恢复已升级的云端备份。旧用户请保留登录状态，在原电脑手动同步并确认升级。"
 }
