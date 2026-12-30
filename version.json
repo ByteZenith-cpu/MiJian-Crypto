@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.6",
-  "size": 25559758,
+  "version": "1.6.7",
+  "size": 25563482,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "7f220d2bba543c03b972428ad1c14b448921e029366ddaeb2954c9abf8cd4a2f",
-  "setup_sha256": "4ee025388ebf15b1095ec589f1779f18c946597ea66697e665dd075142473b39",
-  "notes": "首页可设置应用锁，给自己新增读信和加密后试读，支持自定义读信时间和字号。"
+  "sha256": "f0d92aad7e956200da1b7e8f20aa1cc5d440d3c59db5fffe03b1fae8ad23c2a9",
+  "setup_sha256": "b3b40e785e8125dcae60cdc0d92fbd7454813ad67b09ef6b0889efbc9f1b2bb1",
+  "notes": "私信可直接回复，陌生名片可保存后回复。已有草稿保留，切换收件人前请确认。"
 }
