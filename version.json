@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.5.4",
-  "size": 25842745,
+  "version": "1.6.0",
+  "size": 25554191,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "7fcfd6ed16b0536d19694127dd04ed26e2be1ac83871003ec5a1e3bd4671d587",
-  "setup_sha256": "95477ec9a16c13865825096e463474d781288b7198b1331e8126cdd0802e07f6",
-  "notes": "离线群聊、完整名单更新和成员换钥。Group messages, roster updates and key changes."
+  "sha256": "2f18930b7b8e4927898194caf7cae5724c7cef206d88f819f72a393a86729e72",
+  "setup_sha256": "faff24ae81e1b48629310f92c26a74347b5508e035790d252add525e0725dd9f",
+  "notes": "新增可选邮箱登录与加密同步、密钥导入导出，Alt + W 支持群名、备注与邮箱。离线使用无需注册。"
 }
