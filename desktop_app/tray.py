@@ -1,4 +1,5 @@
 """Windows notification area icon and native menu on their own message thread."""
+import i18n
 from i18n import tr
 import ctypes as c
 from ctypes import wintypes as w
@@ -50,8 +51,8 @@ class Tray:
         try:
             u.AppendMenuW(menu,0,1,tr('打开密笺'))
             u.AppendMenuW(menu,0,2,tr('设置与更新'))
+            u.AppendMenuW(menu,0,5,'Sync now' if i18n.language=='en' else '立即同步')
             if self.can_lock:
-                import i18n
                 u.AppendMenuW(menu,0,4,'Lock now    Alt + L' if i18n.language=='en' else '立即锁定    Alt + L')
             u.AppendMenuW(menu,0x800,0,None)
             u.AppendMenuW(menu,0,3,tr('退出密笺'))
@@ -61,7 +62,7 @@ class Tray:
             # TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON
             choice=u.TrackPopupMenu(menu,0x182,pt.x,pt.y,0,owner,None)
             u.PostMessageW(owner,0,0,0)
-            action={1:'open',2:'settings',3:'quit',4:'lock'}.get(choice)
+            action={1:'open',2:'settings',3:'quit',4:'lock',5:'sync'}.get(choice)
             if action:self.events.put((action,None))
         finally:u.DestroyMenu(menu)
     def handler(self,hwnd,msg,wp,lp):

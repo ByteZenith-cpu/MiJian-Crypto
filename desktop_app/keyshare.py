@@ -127,7 +127,7 @@ class Directory:
         self.email.config(textvariable=self.address_text)
         self.address_text.trace_add('write',lambda *args:self.invalidate())
 
-        if not lookup:self.address_text.set(app.st.data.get('last_listing_mail',''))
+        if not lookup:self.address_text.set(app.st.data.get('cloud',{}).get('email') or app.st.data.get('last_listing_mail',''))
         self.refresh_actions()
 
     def display_record(self):

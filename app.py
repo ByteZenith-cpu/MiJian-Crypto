@@ -34,6 +34,7 @@ import notes
 import upgrade
 import network
 import keyshare
+import account as cloud_ui
 from version import VERSION
 HERE=Path(__file__).resolve().parent
 NAV='#263D66'; BLUE='#4163B6'; INK='#171E38'; GRAY='#53617A'; BG='#F2F4FA'; WHITE='#FFFFFF'
@@ -114,6 +115,7 @@ class App:
         if not MAC:
             applock.register(self)
             start(lambda:tray_thread(self.events,self.tray))
+        if not MAC:r.after(1800,lambda:cloud_ui.startup(self))
         r.after(30,self.tick)
         if not self.locked and '--updated' not in sys.argv[1:] and not network.blocked and self.st.data.get('updates'):
             self.start_check=r.after(4200,self.auto_check)
@@ -125,7 +127,7 @@ class App:
         tk.Label(brand,image=self.icon,bd=0,bg=NAV).pack(side='left')
         text(brand,tr('密笺'),21 if i18n.language=='en' else 25,True,WHITE).pack(side='left',padx=12)
         self.nav={}
-        for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(self.group_title(),self.group_contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]:
+        for title,fn in [(tr('收发首页'),self.home),(tr('通讯录'),self.contacts),(self.group_title(),self.group_contacts),(tr('我的名片'),self.mycard),(tr('设置与更新'),self.settings)]+([] if MAC else [(cloud_ui.title(),lambda:cloud_ui.show(self))]):
             b=button(side,title,fn);b.configure(anchor='w',padx=19,pady=12);b.pack(fill='x',padx=14,pady=3);self.nav[title]=b
         if i18n.language=='zh':
             self.nav['设置与更新'].configure(text='设置与更新  /  EN',padx=11)
@@ -159,6 +161,7 @@ class App:
         if self.tray and self.tray.visible:self.r.withdraw()
         else:self.r.iconify()
     def close(self):
+        cloud_ui.stop(self)
         self.updater.stop()
         if self.bindings:self.bindings.close()
         if self.tray:self.tray.stop()
@@ -182,7 +185,7 @@ class App:
                 if kind=='shortcut':
                     action=self.bindings.action(v)
                     if action:self.gate.request(action)
-                elif kind in ('open','settings') or (kind=='tray' and not v):self.gate.request(kind)
+                elif kind in ('open','settings','sync') or (kind=='tray' and not v):self.gate.request(kind)
                 continue
             if not MAC and (kind=='lock' or (kind=='shortcut' and v==applock.LOCK_SLOT)):
                 applock.lock(self)
@@ -199,6 +202,10 @@ class App:
                 if (self.writer or self.memo or self.r.grab_current()) and not mb.askyesno(
                     tr('退出密笺？'),tr('退出将关闭当前窗口并丢弃未保存的内容。是否退出？'),default='no',parent=self.r):continue
                 self.close();return
+            if kind=='sync':
+                focus(self.r)
+                cloud_ui.show(self)
+                cloud_ui.run(self)
             if kind in ('open','settings'):
                 if self.r.grab_current():self.r.grab_current().winfo_toplevel().lift()
                 elif self.memo:self.memo.win.lift()
@@ -314,7 +321,7 @@ class App:
             badge=text(row,'   '+label+'   ',14,True,'#AD333B' if key in missing else BLUE,cursor='hand2')
             badge.configure(bg=LIGHT,pady=4);badge.pack(side='right')
             badge.bind('<Button-1>',lambda e:self.edit_shortcuts())
-        tip=tr('写信栏「选联系人 → 框选姓名或邮箱」') if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
+        tip=tr('写信栏「选联系人 → 框选群名、备注名或邮箱」') if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
         text(p,tr('用 ')+tip+tr(' 临时选人。写信默认沿用上次联系人。'),13,False,GRAY,wraplength=460).pack(fill='x',pady=(6,0))
         bar=frame(self.main);bar.pack(fill='x')
         for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(tr('单机体验'),self.demo)]:
@@ -524,12 +531,15 @@ class App:
         if self.st.data.get('previous'):
             button(bar,tr('移除旧密钥'),self.forget_old).pack(side='left',padx=(8,0))
         foot=frame(self.main);foot.pack(fill='x')
-        button(foot,tr('密钥迁移'),self.transfer).pack(side='left')
+        button(foot,tr('导入密钥'),lambda:self.transfer(True)).pack(side='left')
+        export=button(foot,tr('导出密钥'),self.transfer)
+        export.configure(fg='#B42318',activeforeground='#B42318')
+        export.pack(side='left',padx=(8,0))
         button(foot,keyshare.lang('导出二维码','Save QR code'),lambda:qrshare.save(self.r,token)).pack(side='left',padx=8)
         button(foot,keyshare.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
-    def transfer(self):
+    def transfer(self,importing=False):
         if self.writer or self.memo:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭输入栏或备忘录。'),parent=self.r)
-        Transfer(self)
+        Transfer(self,importing)
     def reset_key(self):
         if self.writer:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭密笺输入栏。'),parent=self.r)
         if self.r.grab_current():return
@@ -582,7 +592,7 @@ class App:
         button(p,tr('检查新名片'),save,True).pack(anchor='e',pady=12)
     def scan_recipient(self):
         if self.scanning or self.r.grab_current() or self.memo:return
-        if not self.st.book:
+        if not self.st.book and not self.st.data.get('groups'):
             mb.showinfo(tr('通讯录为空'),tr('请先在通讯录添加联系人和公钥。邮箱可选填。'),parent=self.r)
             return
         if self.writer:
@@ -630,6 +640,7 @@ class App:
                 return
             if not quiet:mb.showwarning(tr('未能解密'),tr('请复制完整的 MJN1. 备忘录，或发给本机的 MJA1. / MJK1. 密文。'))
             return
+        if not MAC:cloud_ui.cloud.record(self.st,content.strip(),author,plain,False)
         self.clear_result()
         if self.popup and self.popup.winfo_exists():self.popup.destroy()
         if content.strip().startswith('MJG1.'):author=keyshare.lang('群信 · ','Group · ')+author
@@ -643,6 +654,7 @@ class App:
         requested=self.offline.get()
         if requested:
             network.blocked=True
+            cloud_ui.stop(self)
             if self.start_check:
                 self.r.after_cancel(self.start_check)
                 self.start_check=None

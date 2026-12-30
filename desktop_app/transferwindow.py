@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from inputbar import label,INK,GRAY,WHITE,BLUE,FONT,RED
 from core import card,code
-from migration import ImportPlan,read_file,export_file
+from migration import LOCKED,CLEAR,MAGIC,MAX_FILE,ImportPlan,read_file,export_file
 
 def button(parent,title,fn,primary=False):
     return tk.Button(parent,text=title,command=fn,relief='flat',bd=0,padx=14,pady=8,
@@ -14,11 +14,14 @@ def button(parent,title,fn,primary=False):
                      bg=BLUE if primary else '#EBEEFF',fg=WHITE if primary else BLUE)
 
 class Transfer:
-    def __init__(self,app):
+    def __init__(self,app,importing=False):
         self.app=app
-        self.win,self.panel=app.dialog(tr('密钥迁移'),564,440)
+        self.win,self.panel=app.dialog(tr('导入密钥' if importing else '导出密钥'),564,480)
         self.win.grab_set()
-        self.home()
+        if importing:
+            self.choose()
+        else:
+            self.home()
 
     def heading(self,title):
         for child in self.panel.winfo_children():child.destroy()
@@ -28,68 +31,94 @@ class Transfer:
         label(self.panel,message,14,color,wraplength=510,justify='left').pack(fill='x',pady=(3,9))
 
     def home(self):
-        self.heading(tr('换电脑，继续用原来的名片'))
-        self.info(tr('旧电脑导出加密文件，另记一串迁移码。在新电脑导入后，好友仍可使用原来的公钥。旧电脑会保留原密钥。'))
-        self.info(tr('本机安全码    ')+code(card(self.app.st.me)),INK)
-        self.contacts=tk.BooleanVar(self.win,True)
-        tk.Checkbutton(self.panel,text=tr('导出时一并携带通讯录（含邮箱）'),variable=self.contacts,
-                       bg=WHITE,fg=INK,activebackground=WHITE,font=(FONT,-14,'bold')).pack(anchor='w')
-        self.info(tr('文件含当前和已保留的旧私钥。拿到文件和迁移码的人可以冒用你的身份。请分开保管，只在可信电脑上操作。'),RED)
+        self.heading(tr('导出密钥'))
+        self.info(tr('文件含当前和历史私钥。泄露后他人可能冒用你的身份、解密旧消息。请勿发送给任何人。'),RED)
+        self.contacts=tk.BooleanVar(self.win,False)
+        self.accept=tk.BooleanVar(self.win,False)
+        self.mode=tk.StringVar(self.win,'password')
+        opts=dict(bg=WHITE,fg=INK,activebackground=WHITE,font=(FONT,-14))
+        tk.Checkbutton(self.panel,text=tr('包含联系人（名片和邮箱，不含群聊）'),variable=self.contacts,**opts).pack(anchor='w')
         row=tk.Frame(self.panel,bg=WHITE)
-        row.pack(side='bottom',fill='x')
-        button(row,tr('旧电脑 · 导出'),self.export,True).pack(side='left')
-        button(row,tr('新电脑 · 导入'),self.choose).pack(side='left',padx=8)
-        button(row,tr('关闭'),self.win.destroy).pack(side='right')
+        row.pack(fill='x',pady=6)
+        for key,title in [('password',tr('加密导出（推荐）')),('plain',tr('不加密导出（高风险）'))]:
+            tk.Radiobutton(row,text=title,value=key,variable=self.mode,command=self.toggle,**opts).pack(side='left')
+        self.fields=[]
+        for title in [tr('设置密码'),tr('确认密码')]:
+            line=tk.Frame(self.panel,bg=WHITE)
+            line.pack(fill='x',pady=3)
+            label(line,title,14,INK).pack(side='left')
+            field=tk.Entry(line,font=(FONT,-15),show='●',exportselection=False,bg='#EFF2FF',relief='flat',width=32)
+            field.pack(side='right',ipady=5)
+            self.fields.append(field)
+        self.note=label(self.panel,'',14,RED,wraplength=500)
+        self.note.pack(fill='x',pady=6)
+        tk.Checkbutton(self.panel,text=tr('我已了解密钥泄露风险'),variable=self.accept,command=self.enable,**opts).pack(anchor='w')
+        self.save=button(self.panel,tr('确认导出'),self.export,True)
+        self.save.pack(side='bottom',anchor='e')
+        self.toggle()
+
+    def enable(self):
+        self.save.config(state='normal' if self.accept.get() else 'disabled')
+
+    def toggle(self):
+        self.accept.set(False)
+        self.enable()
+        plain=self.mode.get()=='plain'
+        for field in self.fields:
+            field.delete(0,'end')
+            field.config(state='disabled' if plain else 'normal')
+        self.note.config(text=tr('任何拿到文件的人都能直接导入。不要存入网盘或邮箱。') if plain else tr('请使用 15 至 256 个字符的独立密码。忘记密码无法找回。'))
 
     def export(self):
-        name='MiJian-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.mjb'
-        path=filedialog.asksaveasfilename(parent=self.win,title=tr('保存加密迁移文件'),initialfile=name,
-             defaultextension='.mjb',filetypes=[(tr('密笺迁移文件'),'*.mjb')])
+        if not self.accept.get():return
+        plain=self.mode.get()=='plain'
+        password=self.fields[0].get()
+        if plain:
+            if not mb.askyesno(tr('不加密导出（高风险）'),self.note.cget('text'),default='no',parent=self.win):return
+        elif not 15<=len(password)<=256 or password!=self.fields[1].get():
+            return mb.showerror(tr('未导出'),tr('密码长度不符或两次输入不一致。'),parent=self.win)
+        ext='.mjp' if plain else '.mjb'
+        name='MiJian-'+datetime.now().strftime('%Y%m%d-%H%M%S')+ext
+        path=filedialog.asksaveasfilename(parent=self.win,title=tr('导出密钥'),initialfile=name,
+             defaultextension=ext,filetypes=[(tr('密笺迁移文件'),'*'+ext)])
         if not path:return
-        try:value=export_file(self.app.st,path,self.contacts.get())
-        except FileExistsError:
-            return mb.showerror(tr('未导出'),tr('请使用新文件名，已有文件不会被覆盖。'),parent=self.win)
+        try:export_file(self.app.st,path,self.contacts.get(),self.mode.get(),password)
         except Exception:
-            return mb.showerror(tr('未导出'),tr('请检查磁盘权限，选择新的 .mjb 文件名。'),parent=self.win)
-        self.show_code(value,Path(path).name)
-
-    def show_code(self,value,name):
-        self.heading(tr('已导出，请单独记下迁移码'))
-        self.info(tr('迁移文件    ')+name[:55])
-        self.info(tr('迁移码只在此处显示，5 分钟后关闭。请抄下或存入可信密码管理器。'),INK)
-        field=tk.Entry(self.panel,font=('Consolas',-19,'bold'),relief='flat',justify='center',
-                       fg=BLUE,readonlybackground='#EFF2FF',exportselection=False)
-        field.insert(0,value)
-        field.configure(state='readonly')
-        field.pack(fill='x',ipady=10,pady=5)
-        self.info(tr('别把迁移码和文件放在一起。每次导出都会生成新的迁移码。若丢失，请用原电脑重新导出。'),RED)
-        self.info(tr('在新电脑打开「我的名片 → 密钥迁移 → 新电脑 · 导入」。'))
-        button(self.panel,tr('我已记下，关闭'),self.win.destroy,True).pack(side='bottom',anchor='e')
-        self.win.after(300000,self.win.destroy)
+            return mb.showerror(tr('未导出'),tr('请检查文件大小、扩展名和写入权限，使用新文件名。'),parent=self.win)
+        self.win.destroy()
+        mb.showinfo(tr('导出密钥'),tr('已导出，请妥善保管文件。'),parent=self.app.r)
 
     def choose(self):
-        path=filedialog.askopenfilename(parent=self.win,title=tr('打开密笺迁移文件'),
-                                        filetypes=[(tr('密笺迁移文件'),'*.mjb')])
-        if not path:return
-        try:blob=read_file(path)
-        except OSError:
-            return mb.showerror(tr('无法打开'),tr('请检查文件路径和读取权限。'),parent=self.win)
+        path=filedialog.askopenfilename(parent=self.win,title=tr('导入密钥'),
+                                        filetypes=[(tr('密笺迁移文件'),'*.mjb *.mjp')])
+        if not path:return self.win.destroy()
+        try:
+            blob=read_file(path)
+            if not 5<len(blob)<=MAX_FILE or not blob.startswith((CLEAR,LOCKED,MAGIC)):raise ValueError()
+        except (ValueError,OSError):
+            mb.showerror(tr('无法打开'),tr('请检查文件路径和文件格式。'),parent=self.win)
+            return self.win.destroy()
         self.import_form(blob,Path(path).name)
 
     def import_form(self,blob,name):
         self.heading(tr('导入前先核对身份'))
         self.info(tr('已选择    ')+name[:55])
-        self.info(tr('输入旧电脑显示的迁移码。验证后先显示安全码，确认前不会修改本机密钥。'))
+        if blob.startswith(CLEAR):
+            self.info(tr('这是未加密文件，内容可能被修改。请核对安全码和联系人来源。'),RED)
+        elif blob.startswith(LOCKED):
+            self.info(tr('请输入导出时设置的密码。'))
+        else:self.info(tr('输入旧电脑显示的迁移码。验证后先显示安全码，确认前不会修改本机密钥。'))
         self.entry=tk.Entry(self.panel,show='●',font=(FONT,-16),bg='#EFF2FF',
                             exportselection=False,relief='flat')
-        self.entry.pack(fill='x',ipady=8,pady=7)
-        self.entry.focus_force()
-        self.info(tr('请只导入自己的迁移文件。迁移码和备忘录口令用途不同。'),RED)
+        if not blob.startswith(CLEAR):
+            self.entry.pack(fill='x',ipady=8,pady=7)
+            self.entry.focus_force()
+        self.info(tr('请先备份本机密钥，只导入自己的文件。'),RED)
         self.message=label(self.panel,'',13,RED,wraplength=505)
         self.message.pack(fill='x')
         row=tk.Frame(self.panel,bg=WHITE)
         row.pack(side='bottom',fill='x')
-        button(row,tr('返回'),self.home).pack(side='left')
+        button(row,tr('返回'),self.win.destroy).pack(side='left')
         button(row,tr('核对安全码'),lambda:self.preview(blob),True).pack(side='right')
         self.entry.bind('<Return>',lambda e:self.preview(blob))
         self.win.after(300000,self.win.destroy)

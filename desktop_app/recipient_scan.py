@@ -22,10 +22,36 @@ def resolve(text,book):
     names=[name for name,person in book.items() if person.get('email','').casefold()==query.casefold()]
     return query,names[0] if len(names)==1 else None
 
+def group_title(text):
+    return re.sub(r'\s*[(（]\s*[0-9０-９]+\s*[)）]$', '', norm(text)).strip()
+
+def target(text,st):
+    from core import card
+    from groupview import Group
+    query,person=resolve(text,st.book)
+    raw=norm(text)
+    if not raw or any(c in raw for c in ('…','...','\n','\r')):return query,None,False
+    title=group_title(raw)
+    if title!=raw:query=title
+    matches=[(k,v) for k,v in st.data.get('groups',{}).items()
+             if title and (group_title(k)==title or group_title(v.get('name',''))==title)]
+    people={k for k,v in st.book.items() if norm(k)==raw or
+            ('@' in query and v.get('email','').casefold()==query.casefold())}
+    if title!=raw:
+        if not matches:return title,None,True
+    elif not matches:return query,next(iter(people)) if len(people)==1 else None,False
+    if people or len(matches)!=1:return query,None,True
+    name,g=matches[0]
+    cards=tuple(g['cards'])
+    if (g.get('pending') or g.get('local',card(st.me))!=card(st.me)
+        or not 2<=len(cards)<g['limit']<=10 or not g.get('gid')):
+        return query,None,True
+    return query,Group(name,cards,g['limit'],g['gid'],g['rev']),True
+
 def bounds(a,b):
     x,y=min(a[0],b[0]),min(a[1],b[1])
     width,height=abs(a[0]-b[0]),abs(a[1]-b[1])
-    need(8<=width<=3200 and 8<=height<=240,tr('请只框选一行姓名或邮箱'))
+    need(8<=width<=3200 and 8<=height<=240,tr('请只框选一行群名、备注名或邮箱'))
     return x,y,width,height
 
 def capture_line(rect):
@@ -76,7 +102,7 @@ class Selection:
         area=self.area=tk.Canvas(win,bg='#0C1745',cursor='crosshair',highlightthickness=0)
         area.pack(fill='both',expand=True)
         _,(x,y,right,bottom)=d.input_anchor()
-        area.create_text((x+right)//2-left,y-top+38,text=tr('拖动框选一行姓名或邮箱    ·    Esc 取消'),
+        area.create_text((x+right)//2-left,y-top+38,text=tr('框选群名、备注名或邮箱 · Esc 取消'),
                          font=('Microsoft YaHei UI',-19,'bold'),fill='white',tags='tip')
         area.bind('<ButtonPress-1>',self.begin)
         area.bind('<B1-Motion>',self.draw)
@@ -144,6 +170,18 @@ class Selection:
         self.finished=True
         self.app.r.after_cancel(self.timer)
         self.app.scanning=False
-        query,name=resolve(text,self.app.st.book)
-        if name:self.done(name)
+        import groupview
+        from tkinter import messagebox as mb
+        query,name,group=target(text,self.app.st)
+        if isinstance(name,groupview.Group):
+            if any(token not in groupview.names(self.app.st) for token in name.others):
+                if not mb.askokcancel('MiJian',groupview.lang('群内含未保存的公钥，请核对名单。','Check unknown keys in this group.')+'\n'+groupview.summary(self.app.st,name),default='cancel',parent=self.app.r):
+                    return self.done(None)
+            self.done(name)
+        elif group:
+            choice=mb.askyesnocancel('MiJian',groupview.lang('群名存在冲突或名单需核对。选「是」手动选群，选「否」查找个人。','Ambiguous group or roster. Yes: choose group. No: search contacts.'),default='cancel',parent=self.app.r)
+            if choice is None:self.done(None)
+            elif choice:groupview.choose(self.app,self.done)
+            else:self.app.find_contact(self.done,query=query,scanned=True)
+        elif name:self.done(name)
         else:self.app.find_contact(self.done,query=query,scanned=True)

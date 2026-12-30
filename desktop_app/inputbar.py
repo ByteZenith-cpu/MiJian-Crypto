@@ -110,7 +110,7 @@ class InputBar:
         self.pick.pack(side='left')
         self.menu=menu=tk.Menu(self.pick,tearoff=False,font=(FONT,-14))
         menu.add_command(label=tr('搜索联系人…'),command=lambda:w.after_idle(self.search))
-        menu.add_command(label=tr('框选姓名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
+        menu.add_command(label=tr('框选群名、备注名或邮箱'),command=lambda:w.after_idle(app.scan_recipient))
         menu.add_command(label=tr('＋ 添加联系人'),command=lambda:w.after_idle(self.add))
         menu.add_command(label=groupview.lang('群聊 · 选成员…','Group message…'),command=lambda:w.after_idle(self.groups))
         menu.add_separator()
@@ -182,7 +182,8 @@ class InputBar:
     def select(self,name,previous=False):
         if isinstance(name,groupview.Group):
             self.name,self.token=name.name,name
-            self.pick.config(text=groupview.lang('群 · ','Group · ')+name.name+' ▾')
+            from recipient_scan import group_title
+            self.pick.config(text=groupview.lang('群 · ','Group · ')+(group_title(name.name) or name.name)+' ▾')
             self.hint.config(text=groupview.summary(self.app.st,name),fg=BLUE,wraplength=190)
             self.action.config(text=groupview.lang('群加密','Encrypt')+self.key_hint)
             self.validate()
@@ -284,6 +285,9 @@ class InputBar:
             self.hint.config(text=groupview.lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,groupview.Group) else tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
         try:
+            if sys.platform=='win32':
+                import cloud
+                cloud.record(st,encrypted,self.name,body,True)
             if not group:st.remember(self.token)
         except OSError:pass
         anchor=self.win.anchor

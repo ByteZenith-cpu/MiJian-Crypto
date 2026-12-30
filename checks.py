@@ -304,6 +304,29 @@ def migration_tests(root,ok):
     assert migration.ImportPlan(dest,blob,secret).skipped==1
     backup,key=migration.pack(source,False)
     assert not migration.unpack(backup,key)['contacts'] and 'emails' not in migration.unpack(backup,key)
+    password='test-only password 123'
+    for mode in ('plain','password'):
+        for include in (True,False):
+            target=core.State(root/(mode+str(include)))
+            file=root/(mode+str(include)+('.mjb' if mode=='password' else '.mjp'))
+            key=password if mode=='password' else ''
+            migration.export_file(source,file,include,mode,key)
+            packet=migration.read_file(file)
+            original=target.path.read_bytes()
+            if mode=='password':
+                assert source.data['key'].encode() not in packet
+                for bad,pw in [(packet,password+'!'),(packet[:-1]+bytes([packet[-1]^1]),key)]:
+                    try:migration.ImportPlan(target,bad,pw)
+                    except ValueError:continue
+                    raise AssertionError('accepted invalid backup')
+            plan=migration.ImportPlan(target,packet,key)
+            assert target.path.read_bytes()==original
+            plan.commit(target)
+            assert core.card(target.me)==core.card(source.me)
+            assert bool(target.book)==include
+            if include:assert target.book['联系人']['email']=='mail@example.com' and not target.book['联系人']['verified']
+            else:assert 'emails' not in migration.unpack(packet,key)
+    ok('password/plain x with/without contacts')
     ok('encrypted migration, tamper, preview, rollback, old and local keys, no contact overwrite')
 
 def idle_worker(pipe,base,language='zh'):

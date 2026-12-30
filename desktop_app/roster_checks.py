@@ -26,6 +26,19 @@ def run():
             gc.receive(st,t,lambda *args:True)
         first=publish([b,c,d,e])
         for s in [b,c,d,e]:accept(s,first)
+        from recipient_scan import target
+        for text in ('读书会','读 书 会（5）','读书会 (5)','读书会（4）','读书会 ( １２ )'):
+            assert target(text,b)[0]==name
+            assert target(text,b)[1]==group(b)
+        for text in ('读书…','读书会\n其他'):
+            assert target(text,b)[1] is None
+        a.book[name]=dict(card=card(b.me),email='group@example.org')
+        assert target(name,a)[1] is None
+        assert target('GROUP@example.org',a)[1]==name
+        a.book['小周']=a.book.pop(name)
+        assert target('小 周',a)[1]=='小周'
+        a.book.clear()
+        print('PASS OCR group, count, ambiguous personal name, email, remark')
         old=gv.encrypt(b,group(b),'old')
         stale=group(c)
         v2=publish([b,c,d])

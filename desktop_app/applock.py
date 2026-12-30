@@ -116,6 +116,8 @@ def register(app):
 def lock(app):
     if app.locked or not app.st.data.get('app_lock'):return
     # End this UI session entirely, including modal dialogs and queued callbacks.
+    import account
+    account.stop(app)
     app.locked=True
     try:
         app.r.withdraw()
@@ -201,6 +203,8 @@ class Gate:
         self.win.destroy()
         a=self.app
         a.locked=False
+        import account
+        a.r.after(1500,lambda:account.startup(a))
         a.gate=None
         a.last=a.clip_sequence()
         a.build_shell()
@@ -210,6 +214,7 @@ class Gate:
             a.events.put(('hot',self.action))
         else:
             if self.action=='settings':a.settings()
+            if self.action=='sync':a.events.put(('sync',None))
             a.r.deiconify()
             a.r.lift()
         if a.st.data.get('updates') and not a.offline.get():

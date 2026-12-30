@@ -99,7 +99,7 @@ async def recognize(image):
         bmp=SoftwareBitmap.create_copy_from_buffer(writer.detach_buffer(),BitmapPixelFormat.BGRA8,img.width,img.height,BitmapAlphaMode.IGNORE)
         result=await engine.recognize_async(bmp)
         lines=[norm(line.text) for line in result.lines if line.text.strip()]
-        need(len(lines)<=1,tr('请只框选一行姓名或邮箱'))
+        need(len(lines)<=1,tr('请只框选一行群名、备注名或邮箱'))
         if lines:return lines[0]
     raise ValueError(tr('未识别到姓名或邮箱'))
 def clipboard(limit=4096):

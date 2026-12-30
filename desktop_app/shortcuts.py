@@ -5,7 +5,7 @@ from ctypes import wintypes as w
 import string
 
 DEFAULTS={'B':'Ctrl+Alt+V','C':'Ctrl+Alt+C','Q':'Alt+W','M':'Ctrl+Alt+J','S':'Ctrl+Enter'}
-TITLES={'B':'写信','C':'读信','Q':'框选姓名或邮箱写信','M':'开关全局加密栏','S':'加密复制'}
+TITLES={'B':'写信','C':'读信','Q':'框选群名、备注名或邮箱写信','M':'开关全局加密栏','S':'加密复制'}
 GLOBAL='BCQM'
 SCAN_FALLBACK='Alt+Shift+W'
 MODS={'Ctrl+Alt':3,'Ctrl+Shift':6,'Alt+Shift':5,'Ctrl':2,'Alt':1,'Ctrl+Alt+Shift':7,'Shift':4,'无':0}
