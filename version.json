@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.1",
-  "size": 25550506,
+  "version": "1.6.2",
+  "size": 25553739,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "7eb468cb37aee80c82077903f3ef6c2c82d1b94502bcc3757f3b5b518c3b7206",
-  "setup_sha256": "a3f6e14923f23aa4f8260cc8807312d8cc0db18456249d9a69b088e3796ccaa8",
-  "notes": "隐私更新：移除聊天记录。仅支持可选的个人通讯录同步和加密身份备份，群名单仅保留在本机。"
+  "sha256": "e5563871b43bc35db17eb98d935275805317cdc4a5a9f6904aeaac246bba6501",
+  "setup_sha256": "34203eb00d9f87b98927c77b97f221e31193c83f3b5841876cdff72d8aa0c6c2",
+  "notes": "恢复可选群聊名单同步。请升级所有设备，聊天正文和草稿不记录、不同步。"
 }
