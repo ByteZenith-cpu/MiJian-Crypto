@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.8",
-  "size": 25568098,
+  "version": "1.6.9",
+  "size": 25567567,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "ff30bd7587a46ff97661687472701180eef946be29a3b88a4614653070644548",
-  "setup_sha256": "0d5424959dbcab7cfce5bbb507bc40e74b758bf27a77842e2ee0cccf1dc1cc3e",
-  "notes": "写信栏和读信栏可拖动并记住位置，右键恢复自动定位。修复回复时写信栏向右漂移。"
+  "sha256": "66e4703aa3bbaff0e42a8c0a58333e67feecbe1ec21287fec7e4a39d568b5dbe",
+  "setup_sha256": "90e8d9728776ce44b815980bd76e779f257428a4d0c7e9961b9fbdd4c849456d",
+  "notes": "邮箱登录后可恢复已升级的云端备份。旧用户请保留登录状态，在原电脑手动同步并确认升级。"
 }
