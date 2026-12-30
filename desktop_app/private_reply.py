@@ -35,6 +35,7 @@ def _reply(app, window, message):
             return
     if not window.winfo_exists() or app.locked:
         return
+    anchor = window.anchor
     window.destroy()
 
     def resume(saved_name):
@@ -46,7 +47,7 @@ def _reply(app, window, message):
         if app.writer:
             app.writer.input_bar.reply_to(saved_name, sender)
         else:
-            app.compose(saved_name)
+            app.compose(saved_name, anchor=anchor)
 
     if name:
         resume(name)

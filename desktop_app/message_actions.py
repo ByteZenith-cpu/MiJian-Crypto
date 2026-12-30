@@ -51,9 +51,9 @@ def write_to(self,h):
     inputbar.InputBar(self,h)
 
 
-def compose(self,name):
+def compose(self,name,*,anchor=None):
     if self.writer:self.writer.input_bar.draft.focus_force();return
-    inputbar.InputBar(self,name=name)
+    inputbar.InputBar(self,name=name,anchor=anchor)
 
 
 def decrypt(self,s=None,quiet=False):

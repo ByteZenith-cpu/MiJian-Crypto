@@ -40,6 +40,10 @@ def input_anchor(h=None):
                 point=caret
     return (point.x,point.y),work_area(u.MonitorFromPoint(point,2))
 
+def area_at(x, y):
+    return work_area(u.MonitorFromPoint(w.POINT(x, y), 2))
+
+
 def work_area(handle):
     monitor=MonitorInfo()
     monitor.size=c.sizeof(monitor)
@@ -52,6 +56,8 @@ def active_work_area():
     return work_area(u.MonitorFromWindow(w.HWND(u.GetForegroundWindow()),2))
 
 def bar_position(anchor,width,height):
+    from bar_drag import Fixed
+    if isinstance(anchor, Fixed):return anchor.position(width,height)
     (x,y),(l,t,r,b)=anchor
     top=y-height-10
     if top<t+6:top=y+28

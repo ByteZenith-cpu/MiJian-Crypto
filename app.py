@@ -159,8 +159,8 @@ class App:
         return message_actions.quick(self)
     def write_to(self, h):
         return message_actions.write_to(self, h)
-    def compose(self, name):
-        return message_actions.compose(self, name)
+    def compose(self, name, *, anchor=None):
+        return message_actions.compose(self, name, anchor=anchor)
     def decrypt(self, s=None, quiet=False):
         return message_actions.decrypt(self, s, quiet)
     def auto_check(self):

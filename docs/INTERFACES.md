@@ -43,7 +43,7 @@
 - [`App.scan_recipient(self)`](../app.py#L156)
 - [`App.quick(self)`](../app.py#L158)
 - [`App.write_to(self, h)`](../app.py#L160)
-- [`App.compose(self, name)`](../app.py#L162)
+- [`App.compose(self, name, *, anchor=None)`](../app.py#L162)
 - [`App.decrypt(self, s=None, quiet=False)`](../app.py#L164)
 - [`App.auto_check(self)`](../app.py#L166)
 - [`App.set_network(self)`](../app.py#L168)
@@ -96,6 +96,24 @@
 - [`Gate.system(self)`](../desktop_app/applock.py#L181)
 - [`Gate.unlock(self)`](../desktop_app/applock.py#L186)
 - [`Gate.complete(self, ok)`](../desktop_app/applock.py#L197)
+
+
+## desktop_app/bar_drag.py
+
+### Fixed
+
+- [`Fixed.position(self, width, height)`](../desktop_app/bar_drag.py#L12)
+
+### Placement
+
+- [`Placement.__init__(self, app, window, platform, key, automatic)`](../desktop_app/bar_drag.py#L20)
+- [`Placement.bind(self, *widgets)`](../desktop_app/bar_drag.py#L35)
+- [`Placement.show_menu(self, event)`](../desktop_app/bar_drag.py#L43)
+- [`Placement.press(self, event)`](../desktop_app/bar_drag.py#L46)
+- [`Placement.move(self, event)`](../desktop_app/bar_drag.py#L50)
+- [`Placement.release(self, event)`](../desktop_app/bar_drag.py#L62)
+- [`Placement.reset(self)`](../desktop_app/bar_drag.py#L71)
+- [`Placement.save(self, point)`](../desktop_app/bar_drag.py#L76)
 
 
 ## desktop_app/cipherbox.py
@@ -186,14 +204,15 @@
 
 
 - [`input_anchor(h=None)`](../desktop_app/desktop.py#L26)
-- [`work_area(handle)`](../desktop_app/desktop.py#L43)
-- [`active_work_area()`](../desktop_app/desktop.py#L51)
-- [`bar_position(anchor, width, height)`](../desktop_app/desktop.py#L54)
-- [`position_bar(win, anchor)`](../desktop_app/desktop.py#L60)
-- [`foreground()`](../desktop_app/desktop.py#L68)
-- [`frame(h)`](../desktop_app/desktop.py#L80)
-- [`recognize(image)`](../desktop_app/desktop.py#L84)
-- [`clipboard(limit=4096)`](../desktop_app/desktop.py#L106)
+- [`area_at(x, y)`](../desktop_app/desktop.py#L43)
+- [`work_area(handle)`](../desktop_app/desktop.py#L47)
+- [`active_work_area()`](../desktop_app/desktop.py#L55)
+- [`bar_position(anchor, width, height)`](../desktop_app/desktop.py#L58)
+- [`position_bar(win, anchor)`](../desktop_app/desktop.py#L66)
+- [`foreground()`](../desktop_app/desktop.py#L74)
+- [`frame(h)`](../desktop_app/desktop.py#L86)
+- [`recognize(image)`](../desktop_app/desktop.py#L90)
+- [`clipboard(limit=4096)`](../desktop_app/desktop.py#L112)
 
 ## desktop_app/desktop_events.py
 
@@ -290,28 +309,28 @@
 
 ## desktop_app/inputbar.py
 
-- [`surface(app, anchor)`](../desktop_app/inputbar.py#L17)
-- [`reveal(w, target)`](../desktop_app/inputbar.py#L31)
-- [`notice(app, message, anchor)`](../desktop_app/inputbar.py#L40)
-- [`read_bar(app, author, body, h, group=None, *, private=None)`](../desktop_app/inputbar.py#L55)
+- [`surface(app, anchor, position_key)`](../desktop_app/inputbar.py#L18)
+- [`reveal(w, target)`](../desktop_app/inputbar.py#L36)
+- [`notice(app, message, anchor)`](../desktop_app/inputbar.py#L45)
+- [`read_bar(app, author, body, h, group=None, *, private=None)`](../desktop_app/inputbar.py#L60)
 ### InputBar
 
-- [`InputBar.__init__(self, app, h=None, name=None)`](../desktop_app/inputbar.py#L89)
-- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L137)
-- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L141)
-- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L146)
-- [`InputBar.reply_to(self, name, sender)`](../desktop_app/inputbar.py#L153)
-- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L172)
-- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L195)
-- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L208)
-- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L215)
-- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L225)
-- [`InputBar.search(self)`](../desktop_app/inputbar.py#L228)
-- [`InputBar.add(self)`](../desktop_app/inputbar.py#L231)
-- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L234)
-- [`InputBar.close(self)`](../desktop_app/inputbar.py#L244)
-- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L251)
-- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L258)
+- [`InputBar.__init__(self, app, h=None, name=None, *, anchor=None)`](../desktop_app/inputbar.py#L98)
+- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L147)
+- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L151)
+- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L156)
+- [`InputBar.reply_to(self, name, sender)`](../desktop_app/inputbar.py#L163)
+- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L182)
+- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L205)
+- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L218)
+- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L225)
+- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L235)
+- [`InputBar.search(self)`](../desktop_app/inputbar.py#L238)
+- [`InputBar.add(self)`](../desktop_app/inputbar.py#L241)
+- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L244)
+- [`InputBar.close(self)`](../desktop_app/inputbar.py#L254)
+- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L262)
+- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L269)
 
 
 ## desktop_app/keyeditor.py
@@ -363,36 +382,37 @@
 - [`restore(pid)`](../desktop_app/mac_native.py#L12)
 - [`foreground()`](../desktop_app/mac_native.py#L16)
 - [`active_work_area()`](../desktop_app/mac_native.py#L21)
-- [`frame(pid)`](../desktop_app/mac_native.py#L29)
-- [`input_anchor(h=None)`](../desktop_app/mac_native.py#L33)
-- [`position_bar(win, anchor)`](../desktop_app/mac_native.py#L38)
-- [`GetClipboardSequenceNumber()`](../desktop_app/mac_native.py#L46)
-- [`clipboard(limit=4096)`](../desktop_app/mac_native.py#L49)
-- [`copy(value)`](../desktop_app/mac_native.py#L53)
-- [`recognize(image)`](../desktop_app/mac_native.py#L58)
-- [`enabled()`](../desktop_app/mac_native.py#L74)
-- [`set_enabled(value)`](../desktop_app/mac_native.py#L75)
+- [`area_at(x, y)`](../desktop_app/mac_native.py#L29)
+- [`frame(pid)`](../desktop_app/mac_native.py#L32)
+- [`input_anchor(h=None)`](../desktop_app/mac_native.py#L36)
+- [`position_bar(win, anchor)`](../desktop_app/mac_native.py#L41)
+- [`GetClipboardSequenceNumber()`](../desktop_app/mac_native.py#L53)
+- [`clipboard(limit=4096)`](../desktop_app/mac_native.py#L56)
+- [`copy(value)`](../desktop_app/mac_native.py#L60)
+- [`recognize(image)`](../desktop_app/mac_native.py#L65)
+- [`enabled()`](../desktop_app/mac_native.py#L81)
+- [`set_enabled(value)`](../desktop_app/mac_native.py#L82)
 ### MenuActions
 
-- [`MenuActions.choose_(self, sender)`](../desktop_app/mac_native.py#L87)
+- [`MenuActions.choose_(self, sender)`](../desktop_app/mac_native.py#L94)
 
 ### Tray
 
-- [`Tray.__init__(self, events, icon)`](../desktop_app/mac_native.py#L92)
-- [`Tray.refresh_language(self)`](../desktop_app/mac_native.py#L99)
-- [`Tray.stop(self)`](../desktop_app/mac_native.py#L108)
+- [`Tray.__init__(self, events, icon)`](../desktop_app/mac_native.py#L99)
+- [`Tray.refresh_language(self)`](../desktop_app/mac_native.py#L106)
+- [`Tray.stop(self)`](../desktop_app/mac_native.py#L115)
 
 ### Pair
 
 
-- [`four(s)`](../desktop_app/mac_native.py#L117)
+- [`four(s)`](../desktop_app/mac_native.py#L124)
 ### NativeWindow
 
-- [`NativeWindow.__init__(self, events)`](../desktop_app/mac_native.py#L123)
-- [`NativeWindow.receive(self, _, event, user)`](../desktop_app/mac_native.py#L130)
-- [`NativeWindow.register(self, slot, value)`](../desktop_app/mac_native.py#L135)
-- [`NativeWindow.release(self, slot)`](../desktop_app/mac_native.py#L144)
-- [`NativeWindow.close(self)`](../desktop_app/mac_native.py#L145)
+- [`NativeWindow.__init__(self, events)`](../desktop_app/mac_native.py#L130)
+- [`NativeWindow.receive(self, _, event, user)`](../desktop_app/mac_native.py#L137)
+- [`NativeWindow.register(self, slot, value)`](../desktop_app/mac_native.py#L142)
+- [`NativeWindow.release(self, slot)`](../desktop_app/mac_native.py#L151)
+- [`NativeWindow.close(self)`](../desktop_app/mac_native.py#L152)
 
 
 ## desktop_app/mac_store.py
@@ -406,7 +426,7 @@
 - [`scan_recipient(self)`](../desktop_app/message_actions.py#L24)
 - [`quick(self)`](../desktop_app/message_actions.py#L39)
 - [`write_to(self, h)`](../desktop_app/message_actions.py#L48)
-- [`compose(self, name)`](../desktop_app/message_actions.py#L54)
+- [`compose(self, name, *, anchor=None)`](../desktop_app/message_actions.py#L54)
 - [`decrypt(self, s=None, quiet=False)`](../desktop_app/message_actions.py#L59)
 
 ## desktop_app/message_codec.py

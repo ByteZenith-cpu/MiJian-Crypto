@@ -1,5 +1,6 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
 import group_session, reading
+from bar_drag import Placement
 from message_limits import capacity
 from i18n import tr, lang
 import tkinter as tk
@@ -14,7 +15,7 @@ from message_codec import seal, card, need
 
 from compact_widgets import BLUE, INK, GRAY, RED, WHITE, FONT, label
 
-def surface(app,anchor):
+def surface(app,anchor,position_key):
     w=tk.Toplevel(app.r,bg=WHITE,highlightbackground='#AFB8E8',highlightcolor=BLUE,highlightthickness=1)
     w.withdraw()
     if sys.platform!="darwin":w.overrideredirect(True)
@@ -23,9 +24,13 @@ def surface(app,anchor):
     head=tk.Frame(w,bg=WHITE)
     head.pack(fill='x',padx=12,pady=(8,5))
     w.logo=ImageTk.PhotoImage(app.img.resize((22,22),Image.Resampling.LANCZOS))
-    tk.Label(head,image=w.logo,bg=WHITE,bd=0).pack(side='left')
-    label(head,tr('密笺'),14,BLUE,True).pack(side='left',padx=(6,11))
+    icon=tk.Label(head,image=w.logo,bg=WHITE,bd=0)
+    icon.pack(side='left')
+    title=label(head,tr('密笺'),14,BLUE,True)
+    title.pack(side='left',padx=(6,11))
     w.anchor=anchor
+    w.placement=Placement(app,w,d,position_key,anchor)
+    w.placement.bind(head,icon,title)
     return w,head
 
 def reveal(w,target):
@@ -53,11 +58,13 @@ def notice(app,message,anchor):
     return w
 
 def read_bar(app,author,body,h,group=None,*,private=None):
-    w,head=surface(app,d.input_anchor(h))
+    w,head=surface(app,d.input_anchor(h),'reader_position')
     seconds=app.st.data.get('read_seconds',60)
     caption=f'{seconds} s  ×' if seconds else '×'
     tk.Button(head,text=caption,command=w.destroy,font=(FONT,-16),bd=0,bg=WHITE).pack(side='right')
-    label(head,author,14,INK,True,wraplength=280,justify='left').pack(side='left')
+    sender_label=label(head,author,14,INK,True,wraplength=280,justify='left')
+    sender_label.pack(side='left')
+    w.placement.bind(sender_label)
     panel=tk.Frame(w,bg=WHITE)
     panel.pack(fill='x',padx=9,pady=(1,9))
     t=tk.Text(panel,font=(FONT,-reading.size(app)),width=42,height=2,wrap='char',relief='flat',
@@ -68,8 +75,9 @@ def read_bar(app,author,body,h,group=None,*,private=None):
     if group:
         row=tk.Frame(w,bg=WHITE);row.pack(fill='x',padx=10,pady=(0,8))
         def reply():
+            anchor=w.anchor
             w.destroy()
-            groupview.choose(app,lambda g:app.compose(g) if g else None,group)
+            groupview.choose(app,lambda g:app.compose(g,anchor=anchor) if g else None,group)
         tk.Button(row,text=lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
         label(row,lang(f'全群 {len(group.others)+1} 人',f'All {len(group.others)+1} members'),12,wraplength=330,justify='left').pack(side='left')
     elif private:
@@ -82,17 +90,18 @@ def read_bar(app,author,body,h,group=None,*,private=None):
     def fit():
         reading.fit(t,w,body)
         d.position_bar(w,w.anchor)
-    w.after(50,fit)
+    fit_timer=w.after(50,fit)
+    w.bind('<Destroy>',lambda event:w.after_cancel(fit_timer) if event.widget==w else None,add='+')
     return w
 
 class InputBar:
-    def __init__(self,app,h=None,name=None):
+    def __init__(self,app,h=None,name=None,*,anchor=None):
         self.app,self.h=app,h
         app.clear_result()
         self.name=self.token=None
         self.identity=card(app.st.me)
         self.closed=False
-        self.win,head=surface(app,d.input_anchor(h))
+        self.win,head=surface(app,anchor if anchor is not None else d.input_anchor(h),'writer_position')
         w=self.win
         app.writer=w
         w.input_bar=self
@@ -122,6 +131,7 @@ class InputBar:
         self.hint=label(head,'',12,wraplength=155,justify='left')
         self.hint.pack(side='left',padx=6)
         self.counter=label(w,'',12)
+        w.placement.bind(self.hint,self.counter)
         w.bind('<Escape>',self.cancel)
         w.protocol('WM_DELETE_WINDOW',self.cancel)
         for sequence in ('<KeyPress>', '<Control-Return>', '<Control-KP_Enter>', '<Control-Linefeed>'):
@@ -244,6 +254,7 @@ class InputBar:
     def close(self):
         if self.closed:return
         self.closed=True
+        if getattr(self,'resizing',None):self.win.after_cancel(self.resizing)
         self.draft.delete('1.0','end')
         self.win.destroy()
         self.app.writer=self.app.submit=None
@@ -280,7 +291,7 @@ class InputBar:
         except OSError:pass
         anchor=self.win.anchor
         self.close()
-        w,head=surface(self.app,anchor)
+        w,head=surface(self.app,anchor,'writer_position')
         self.app.result=w
         label(head,tr('已加密给  ')+self.name,14,INK,True,wraplength=265).pack(side='left')
         close=label(head,'×',20,GRAY,cursor='hand2')
@@ -288,7 +299,7 @@ class InputBar:
         close.bind('<Button-1>',lambda e:self.app.clear_result())
         w.bind('<Escape>',lambda e:self.app.clear_result())
         self.output=CipherBox(w,self.app,encrypted)
-        d.position_bar(w,anchor)
+        d.position_bar(w,w.anchor)
         w.deiconify()
         copied=self.output.copy()
         if copied:w.after(10000,lambda:self.app.clear_result() if self.app.result==w else None)

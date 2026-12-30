@@ -26,6 +26,9 @@ def active_work_area():
     top=s.frame().size.height-y-height
     return tuple(map(int,(x,top,x+width,top+height)))
 
+def area_at(x, y):
+    return active_work_area()
+
 def frame(pid):
     l,t,r,b=active_work_area()
     return l,t,r-l,b-t,96
@@ -38,9 +41,13 @@ def input_anchor(h=None):
 def position_bar(win,anchor):
     win.update_idletasks()
     width,height=win.winfo_reqwidth(),win.winfo_reqheight()
-    l,t,r,b=anchor[1]
-    x=max(l,(l+r-width)//2)
-    y=max(t+32,b-height-78)
+    from bar_drag import Fixed
+    if isinstance(anchor, Fixed):
+        x,y=anchor.position(width,height)
+    else:
+        l,t,r,b=anchor[1]
+        x=max(l,(l+r-width)//2)
+        y=max(t+32,b-height-78)
     win.geometry(f'{width}x{height}+{x}+{y}')
 
 def GetClipboardSequenceNumber():

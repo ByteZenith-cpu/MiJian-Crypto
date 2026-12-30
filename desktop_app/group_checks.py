@@ -95,7 +95,20 @@ def run():
         assert chosen[0].name=='项目小组' and len(chosen[0].others)==9
         button(app.main,'写群信').invoke()
         bar=app.writer.input_bar
-        bar.draft.insert('1.0','测试群信')
+        from bar_drag import Fixed
+        from app_platform import d
+        handle=next(x for x in children(bar.win) if isinstance(x,tk.Label) and x['text']=='密笺')
+        r.update()
+        with patch.object(d,'area_at',return_value=(0,0,1920,1080)):
+            handle.event_generate('<ButtonPress-1>',x=20,y=10,rootx=bar.win.winfo_rootx()+20,rooty=bar.win.winfo_rooty()+10)
+            handle.event_generate('<B1-Motion>',x=20,y=10,rootx=220,rooty=160)
+            handle.event_generate('<ButtonRelease-1>',x=20,y=10,rootx=220,rooty=160)
+            r.update()
+            assert isinstance(bar.win.anchor,Fixed)
+            assert core.State(a.path.parent).data['writer_position']==[200,150]
+            bar.draft.insert('1.0','测试群信')
+            bar.resize()
+            assert (bar.win.winfo_rootx(),bar.win.winfo_rooty())==(200,150)
         bar.validate()
         app.copy=lambda s:None
         with patch.object(app,'clipboard_matches',return_value=True):
@@ -112,7 +125,13 @@ def run():
         assert reader.yview()[1]==1
         popup.destroy()
         app.decrypt(bar.output.token)
-        button(app.popup,'回复全群').invoke()
+        with patch.object(d,'area_at',return_value=(0,0,1920,1080)):
+            button(app.popup,'回复全群').invoke()
+            r.update()
+            assert app.writer.anchor.point==(200,150)
+            app.writer.placement.reset()
+            assert 'writer_position' not in a.data
+        assert Fixed((-1200,950),(-1280,0,0,1024)).position(600,200)==(-1200,824)
         r.update_idletasks()
         r.destroy()
         print('PASS MJG1, 3/5/6/10 members, reply-all, outsiders, tamper, limits, history, GUI')
