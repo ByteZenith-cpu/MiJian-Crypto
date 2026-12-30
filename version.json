@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.2",
-  "size": 25553739,
+  "version": "1.6.3",
+  "size": 25553403,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "e5563871b43bc35db17eb98d935275805317cdc4a5a9f6904aeaac246bba6501",
-  "setup_sha256": "26d2d776aa57b2e3ee5ad7d4870e9a04878a84de7409d7331909975ed749ed6e",
-  "notes": "恢复可选群聊名单同步。请升级所有设备，聊天正文和草稿不记录、不同步。"
+  "sha256": "1fef792eb671c880303732d320b9ad6f691e0b3844770c059bc6ded58969c4c4",
+  "setup_sha256": "25f12ddd546f0d94159bd05d59d4de992b3eb0aaadcf53533b8803a69d591d88",
+  "notes": "统一中英文显示和网络跳转规则，公开开发指南与接口文档。"
 }
