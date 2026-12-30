@@ -1,6 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 import core,cloud,migration,secrets,copy
 
 def run():
@@ -50,6 +50,21 @@ def run():
             bucket.pop('backupKey')
             bucket['legacy']=True
             before=copy.deepcopy(bucket)
+            # The worker receives a complete account snapshot, with the email under cloud.
+            import account
+            from types import SimpleNamespace
+            ui=SimpleNamespace(locked=False,st=b,page='',r=Mock())
+            channel=Mock()
+            channel.poll.return_value=True
+            channel.recv.return_value=(False,'legacy_backup')
+            context=Mock()
+            context.Pipe.return_value=(channel,Mock())
+            with patch.object(account.mp,'get_context',return_value=context),patch.object(account.network,'blocked',False):
+                account.run(ui)
+                ui.r.after.call_args.args[1]()
+            assert ui.legacy_email==b.data['cloud']['email']
+            assert '导入旧码' in ui.cloud_message
+
             for bad_key in (None,key):
                 if bad_key:b.data['cloud']['recovery']=bad_key
                 try:cloud.sync(b,upgrade_legacy=True)

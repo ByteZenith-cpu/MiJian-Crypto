@@ -13,15 +13,15 @@ let code,obj;
 globalThis.fetch=async(url,options)=>{
  code=JSON.parse(options.body).textContent.match(/Code: (\d+)/)[1];return {ok:true}
 };
-const VAULT={get:()=>obj,delete:()=>{obj=null},put(key,b,{onlyIf:c}){
+const VAULT={get:()=>obj,head:()=>obj,delete:()=>{obj=null},put(key,b,{onlyIf:c,customMetadata}){
  if(c.etagMatches?c.etagMatches!==obj?.etag:obj)return null;
- return obj={etag:'abc',size:b.length,text:()=>b}
+ return obj={etag:crypto.randomUUID(),size:b.length,text:()=>b,customMetadata}
 }};
 let token='';
 async function call(route,props={},status=200){
  const body=JSON.stringify({email:'dev@example.com',...props});
  const req=new Request('https://local/'+route,{method:'POST',body,headers:{'content-type':'application/json','content-length':Buffer.byteLength(body),authorization:'Bearer '+token}});
- const res=await worker.fetch(req,{DB,VAULT,DIRECTORY_SECRET:'z'.repeat(50),BREVO_API_KEY:'test',FROM_EMAIL:'demo@example.com'});
+ const res=await worker.fetch(req,{DB,VAULT,SYNC_WRAP_KEY:'ab'.repeat(32),DIRECTORY_SECRET:'z'.repeat(50),BREVO_API_KEY:'test',FROM_EMAIL:'demo@example.com'});
  assert.equal(res.status,status,route+' returned '+res.status);
  return res.json()
 }
@@ -49,6 +49,31 @@ await call('put',{schema:2,blob,etag:''});
 sql.exec('DELETE FROM sync_quotas');
 await call('put',{schema:2,blob,etag:'wrong'},409);
 assert.equal((await call('get')).blob,blob);
+const backupKey='cd'.repeat(32);
+const legacyTag=obj.etag;
+const managed={schema:3,blob,backupKey,etag:legacyTag};
+sql.exec('DELETE FROM sync_quotas');
+assert.equal((await call('get',{schema:3})).legacy,true);
+await call('put',managed);
+assert(!JSON.stringify(obj.customMetadata).includes(backupKey));
+sql.exec('DELETE FROM sync_quotas');
+await call('put',{schema:2,blob,etag:obj.etag},426);
+sql.exec('DELETE FROM sync_quotas');
+await call('put',managed,409);
+sql.exec('DELETE FROM sync_quotas');
+await call('put',{...managed,etag:obj.etag,backupKey:'dd'.repeat(32)},409);
+sql.exec('DELETE FROM sync_quotas');
+await call('request');
+token=(await call('login',{code})).token;
+const restored=await call('get',{schema:3});
+assert.equal(restored.backupKey,backupKey);
+assert.equal(restored.blob,blob);
+sql.exec('DELETE FROM sync_quotas');
+const original=obj.customMetadata.wrappedKey;
+obj.customMetadata.wrappedKey='0'.repeat(184);
+await call('get',{schema:3},503);
+obj.customMetadata.wrappedKey=original;
+console.log('PASS managed key, migration, stale write, downgrade rejection, second login, tamper');
 await call('others');
 await call('delete');
 await call('get',{},401);

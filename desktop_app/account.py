@@ -50,7 +50,7 @@ def start(a,op,done,data=None,**args):
         except EOFError:ok,result=False,L('操作中断','Interrupted')
         stop(a)
         if not ok and result=='legacy_backup':
-            a.legacy_email=data['email']
+            a.legacy_email=data['cloud']['email']
             return notify(a,L('旧备份请先在原电脑同步，或点「导入旧码」。','Sync on your original PC or import the legacy key.'))
         if not ok:return notify(a,result)
         try:done(result)

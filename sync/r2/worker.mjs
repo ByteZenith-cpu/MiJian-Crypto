@@ -17,10 +17,33 @@ function validEmail(s) {
 }
 
 const max=10*1024*1024;
+const validKey = value => typeof value==='string' && /^[0-9a-f]{64}$/.test(value);
+
+// Store the encrypted backup key alongside its ciphertext in one conditional R2 write.
+async function wrappingKey(env){
+  if(!validKey(env.SYNC_WRAP_KEY))throw new Error('missing wrap key');
+  const bytes=Uint8Array.from(env.SYNC_WRAP_KEY.match(/../g), pair=>parseInt(pair,16));
+  return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt']);
+}
+async function wrapKey(env,id,value){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode('MJS3:'+id)},
+    await wrappingKey(env),encode(value));
+  return hex(iv)+hex(ciphertext);
+}
+async function unwrapKey(env,id,wrapped){
+  if(!/^[0-9a-f]{184}$/.test(wrapped))throw new Error('invalid metadata');
+  const bytes=Uint8Array.from(wrapped.match(/../g),pair=>parseInt(pair,16));
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:encode('MJS3:'+id)},
+    await wrappingKey(env),bytes.slice(12));
+  const value=new TextDecoder().decode(plain);
+  if(!validKey(value))throw new Error('invalid backup key');
+  return value;
+}
 async function handle(req,env){
   const path=new URL(req.url).pathname;
   if(!env.DB||!env.VAULT||!env.BREVO_API_KEY||!env.FROM_EMAIL||!(env.DIRECTORY_SECRET?.length>=32))return fail('config',503);
-  if(path==='/health')return reply({service:'mijian-sync',version:1});
+  if(path==='/health')return reply({service:'mijian-sync',version:1,managedBackup:validKey(env.SYNC_WRAP_KEY)});
   if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json')return fail('invalid');
   const length=Number(req.headers.get('Content-Length'));
   if(!(length>0&&length<=(path==='/put'?max+1024:1024)))return fail('size',413);
@@ -89,17 +112,41 @@ async function handle(req,env){
   if(path==='/get'){
     if(!await quota('sync'+hash,60,1))return fail('limit',429);
     const obj=await env.VAULT.get(key);
-    if(!obj)return reply({etag:'',size:0,limit:max});
-    return reply({etag:obj.etag,size:obj.size,limit:max,...(obj.etag===data.etag?{}:{blob:await obj.text()})});
+    const managed=data.schema===3;
+    if(managed&&!validKey(env.SYNC_WRAP_KEY))return fail('config',503);
+    if(!obj)return reply({etag:'',size:0,limit:max,...(managed?{schema:3}: {})});
+    const wrapped=obj.customMetadata?.wrappedKey;
+    if(wrapped&&!managed)return fail('upgrade',426);
+    const result={etag:obj.etag,size:obj.size,limit:max};
+    if(managed){
+      result.schema=3;
+      if(wrapped)result.backupKey=await unwrapKey(env,id,wrapped);
+      else result.legacy=true;
+    }
+    if(obj.etag!==data.etag)result.blob=await obj.text();
+    return reply(result);
   }
   if(path==='/put'){
-    if(data.schema!==2)return fail('upgrade',426);
+    if(data.schema!==2&&data.schema!==3)return fail('upgrade',426);
     if(!await quota('write'+hash,60,1))return fail('limit',429);
     if(typeof data.blob==='string' && data.blob.length>max)return fail('size',413);
     if(typeof data.blob!=='string'||data.blob.length<69||!data.blob.startsWith('MJS1.')||
        /[^A-Za-z0-9+/]/.test(data.blob.slice(5,data.blob.endsWith('==')?-2:data.blob.endsWith('=')?-1:undefined)))return fail('invalid');
     if(typeof data.etag!=='string'||data.etag.length>128)return fail('invalid');
-    const obj=await env.VAULT.put(key,data.blob,{onlyIf:data.etag?{etagMatches:data.etag}:new Headers({'If-None-Match':'*'})});
+    const options={onlyIf:data.etag?{etagMatches:data.etag}:new Headers({'If-None-Match':'*'})};
+    if(data.etag){
+      const current=await env.VAULT.head(key);
+      if(!current||current.etag!==data.etag)return fail('conflict',409);
+      if(current.customMetadata?.wrappedKey){
+        if(data.schema!==3)return fail('upgrade',426);
+        if(await unwrapKey(env,id,current.customMetadata.wrappedKey)!==data.backupKey)return fail('conflict',409);
+      }
+    }
+    if(data.schema===3){
+      if(!validKey(data.backupKey))return fail('invalid');
+      options.customMetadata={wrappedKey:await wrapKey(env,id,data.backupKey)};
+    }
+    const obj=await env.VAULT.put(key,data.blob,options);
     return obj?reply({etag:obj.etag,size:obj.size,limit:max}):fail('conflict',409);
   }
   if(path==='/delete'){
