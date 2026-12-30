@@ -34,7 +34,7 @@
 - [`App.contacts(self, selected=None)`](../app.py#L138)
 - [`App.find_contact(self, done, query='', scanned=False)`](../app.py#L140)
 - [`App.dialog(self, title, width, height)`](../app.py#L142)
-- [`App.add(self, old=None, done=None)`](../app.py#L144)
+- [`App.add(self, old=None, done=None, *, sender=None)`](../app.py#L144)
 - [`App.mycard(self)`](../app.py#L146)
 - [`App.transfer(self, importing=False)`](../app.py#L148)
 - [`App.reset_key(self)`](../app.py#L150)
@@ -119,8 +119,8 @@
 
 - [`contacts(self, selected=None)`](../desktop_app/contact_page.py#L15)
 - [`find_contact(self, done, query='', scanned=False)`](../desktop_app/contact_page.py#L54)
-- [`add(self, old=None, done=None)`](../desktop_app/contact_page.py#L80)
-- [`update_card(self, name)`](../desktop_app/contact_page.py#L136)
+- [`add(self, old=None, done=None, *, sender=None)`](../desktop_app/contact_page.py#L80)
+- [`update_card(self, name)`](../desktop_app/contact_page.py#L143)
 
 ## desktop_app/contact_rules.py
 
@@ -130,12 +130,13 @@
 
 ## desktop_app/contact_store.py
 
-- [`last_recipient(self)`](../desktop_app/contact_store.py#L8)
-- [`remember(self, token)`](../desktop_app/contact_store.py#L14)
-- [`replacement(self, name, s)`](../desktop_app/contact_store.py#L20)
-- [`replace_card(self, name, s)`](../desktop_app/contact_store.py#L29)
-- [`edit_contact(self, old, name, email)`](../desktop_app/contact_store.py#L38)
-- [`add(self, name, s, email='')`](../desktop_app/contact_store.py#L48)
+- [`contact_name(self, token)`](../desktop_app/contact_store.py#L8)
+- [`last_recipient(self)`](../desktop_app/contact_store.py#L12)
+- [`remember(self, token)`](../desktop_app/contact_store.py#L18)
+- [`replacement(self, name, s)`](../desktop_app/contact_store.py#L24)
+- [`replace_card(self, name, s)`](../desktop_app/contact_store.py#L33)
+- [`edit_contact(self, old, name, email)`](../desktop_app/contact_store.py#L42)
+- [`add(self, name, s, email='')`](../desktop_app/contact_store.py#L52)
 
 ## desktop_app/contactlist.py
 
@@ -162,16 +163,18 @@
 - [`State._write(self, data)`](../desktop_app/core.py#L21)
 - [`State.commit(self, account)`](../desktop_app/core.py#L24)
 - [`State.save(self)`](../desktop_app/core.py#L33)
-- [`State.last_recipient(self)`](../desktop_app/core.py#L35)
-- [`State.remember(self, token)`](../desktop_app/core.py#L37)
-- [`State.rotate(self, *, keep_old)`](../desktop_app/core.py#L39)
-- [`State.forget_previous(self)`](../desktop_app/core.py#L41)
-- [`State.replacement(self, name, s)`](../desktop_app/core.py#L43)
-- [`State.replace_card(self, name, s)`](../desktop_app/core.py#L45)
-- [`State.edit_contact(self, old, name, email)`](../desktop_app/core.py#L47)
-- [`State.add(self, name, s, email='')`](../desktop_app/core.py#L49)
-- [`State.decrypt(self, s)`](../desktop_app/core.py#L51)
-- [`State.author(self, sender)`](../desktop_app/core.py#L53)
+- [`State.contact_name(self, token)`](../desktop_app/core.py#L35)
+- [`State.last_recipient(self)`](../desktop_app/core.py#L37)
+- [`State.remember(self, token)`](../desktop_app/core.py#L39)
+- [`State.rotate(self, *, keep_old)`](../desktop_app/core.py#L41)
+- [`State.forget_previous(self)`](../desktop_app/core.py#L43)
+- [`State.replacement(self, name, s)`](../desktop_app/core.py#L45)
+- [`State.replace_card(self, name, s)`](../desktop_app/core.py#L47)
+- [`State.edit_contact(self, old, name, email)`](../desktop_app/core.py#L49)
+- [`State.add(self, name, s, email='')`](../desktop_app/core.py#L51)
+- [`State.open_private(self, token)`](../desktop_app/core.py#L53)
+- [`State.decrypt(self, s)`](../desktop_app/core.py#L55)
+- [`State.author(self, sender)`](../desktop_app/core.py#L57)
 
 
 ## desktop_app/desktop.py
@@ -269,10 +272,14 @@
 
 ## desktop_app/identity_keys.py
 
-- [`rotate(self, *, keep_old)`](../desktop_app/identity_keys.py#L8)
-- [`forget_previous(self)`](../desktop_app/identity_keys.py#L22)
-- [`decrypt(self, s)`](../desktop_app/identity_keys.py#L27)
-- [`author(self, sender)`](../desktop_app/identity_keys.py#L39)
+- [`rotate(self, *, keep_old)`](../desktop_app/identity_keys.py#L9)
+- [`forget_previous(self)`](../desktop_app/identity_keys.py#L23)
+### PrivateMessage
+
+
+- [`open_private(self, token)`](../desktop_app/identity_keys.py#L35)
+- [`decrypt(self, s)`](../desktop_app/identity_keys.py#L50)
+- [`author(self, sender)`](../desktop_app/identity_keys.py#L55)
 
 ## desktop_app/identity_page.py
 
@@ -286,24 +293,25 @@
 - [`surface(app, anchor)`](../desktop_app/inputbar.py#L17)
 - [`reveal(w, target)`](../desktop_app/inputbar.py#L31)
 - [`notice(app, message, anchor)`](../desktop_app/inputbar.py#L40)
-- [`read_bar(app, author, body, h, group=None)`](../desktop_app/inputbar.py#L55)
+- [`read_bar(app, author, body, h, group=None, *, private=None)`](../desktop_app/inputbar.py#L55)
 ### InputBar
 
-- [`InputBar.__init__(self, app, h=None, name=None)`](../desktop_app/inputbar.py#L86)
-- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L134)
-- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L138)
-- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L143)
-- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L150)
-- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L173)
-- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L186)
-- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L193)
-- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L203)
-- [`InputBar.search(self)`](../desktop_app/inputbar.py#L206)
-- [`InputBar.add(self)`](../desktop_app/inputbar.py#L209)
-- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L212)
-- [`InputBar.close(self)`](../desktop_app/inputbar.py#L222)
-- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L229)
-- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L236)
+- [`InputBar.__init__(self, app, h=None, name=None)`](../desktop_app/inputbar.py#L89)
+- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L137)
+- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L141)
+- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L146)
+- [`InputBar.reply_to(self, name, sender)`](../desktop_app/inputbar.py#L153)
+- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L172)
+- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L195)
+- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L208)
+- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L215)
+- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L225)
+- [`InputBar.search(self)`](../desktop_app/inputbar.py#L228)
+- [`InputBar.add(self)`](../desktop_app/inputbar.py#L231)
+- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L234)
+- [`InputBar.close(self)`](../desktop_app/inputbar.py#L244)
+- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L251)
+- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L258)
 
 
 ## desktop_app/keyeditor.py
@@ -480,6 +488,11 @@
 
 - [`set_network(self)`](../desktop_app/preferences_page.py#L13)
 - [`settings(self)`](../desktop_app/preferences_page.py#L39)
+
+## desktop_app/private_reply.py
+
+- [`add_action(app, window, message)`](../desktop_app/private_reply.py#L9)
+- [`_reply(app, window, message)`](../desktop_app/private_reply.py#L25)
 
 ## desktop_app/qrshare.py
 

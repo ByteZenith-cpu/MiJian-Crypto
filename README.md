@@ -10,7 +10,7 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.6.6 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.6.7 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -64,7 +64,9 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 ### 3. 复制密文，点「读信」
 
-好友在微信里复制整条密文，点「读信」就能看到原文。Windows 读信栏默认 60 秒后收起，可调整或改为手动关闭，也可以按 Esc 提前隐藏。回复时，双方的操作完全一样。
+好友在微信里复制整条密文，点「读信」就能看到原文。Windows 读信栏默认 60 秒后收起，可调整或改为手动关闭，也可以按 Esc 提前隐藏。
+
+私信读完点「回复 姓名」即可写信。收到陌生名片时，点「添加联系人并回复」，填写备注后选择「保存并回复」。已有草稿会保留，切换收件人前会请你确认。
 
 ## 用二维码交换名片
 
@@ -178,6 +180,10 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 加解密在本机完成，日常收发不经过密笺服务器。1.6.4 不记录聊天正文，群名单可单独同步。HPKE 对[重放的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3)和[前向保密的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4)也适用于当前的好友消息格式。
 
 </details>
+
+## Windows 1.6.7 · 私信回复
+
+私信读完点「回复 姓名」即可写信。收到陌生名片时，点「添加联系人并回复」，填写备注后选择「保存并回复」。已有草稿会保留，切换收件人前会请你确认。
 
 ## Windows 1.6.6 · 给自己读信
 

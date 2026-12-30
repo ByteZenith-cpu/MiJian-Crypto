@@ -68,11 +68,14 @@ def decrypt(self,s=None,quiet=False):
         groupcard.handle(self,content,quiet)
         return
     group=None
+    private=None
     try:
         if content.strip().startswith('MJG1.'):
             import group_session
             author,plain,group=group_session.open_message(self.st,content.strip())
-        else:author,plain=self.st.decrypt(content)
+        else:
+            private=self.st.open_private(content)
+            author,plain=private.author,private.body
     except Exception:
         if not quiet:
             from message_codec import decode
@@ -90,6 +93,4 @@ def decrypt(self,s=None,quiet=False):
     self.clear_result()
     if self.popup and self.popup.winfo_exists():self.popup.destroy()
     if content.strip().startswith('MJG1.'):author=i18n.lang('群信 · ','Group · ')+author
-    if group:
-        self.popup=inputbar.read_bar(self,author,plain,d.foreground(),group)
-    else:self.popup=inputbar.read_bar(self,author,plain,d.foreground())
+    self.popup=inputbar.read_bar(self,author,plain,d.foreground(),group,private=private)

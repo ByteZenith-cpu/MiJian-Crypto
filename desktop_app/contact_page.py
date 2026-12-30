@@ -77,7 +77,7 @@ def find_contact(self,done,query='',scanned=False):
         contacts.entry.icursor('end')
 
 
-def add(self,old=None,done=None):
+def add(self,old=None,done=None,*,sender=None):
     w,p=self.dialog(tr('编辑联系人') if old else tr('添加联系人'),540,506);w.grab_set()
     def finish(name=None):
         w.destroy()
@@ -95,6 +95,11 @@ def add(self,old=None,done=None):
     token=field(p,3)
     if old:
         name.insert('1.0',old);token.insert('1.0',self.st.book[old]['card']);token.config(state='disabled')
+    if sender:
+        token.insert('1.0',sender)
+        token.config(state='disabled')
+        w.attributes('-topmost',True)
+        name.focus_force()
     help_text=tr('输入 Base64 公钥、64 位十六进制公钥或 MJC1. 名片。请勿输入私钥。')
     msg=text(p,help_text,13,False,GRAY,wraplength=482);msg.pack(fill='x')
     def preview(*args):
@@ -105,19 +110,21 @@ def add(self,old=None,done=None):
         try:msg.config(text=tr('安全码    ')+code(value),fg=BLUE)
         except Exception:msg.config(text=tr('请检查公钥或名片是否完整。'),fg='#AD333B')
     token.bind('<<Modified>>',preview)
+    if sender:preview()
     def save():
         try:
             key=norm(name.get('1.0','end-1c'))
             if old:self.st.edit_contact(old,key,email.get())
-            else:self.st.add(key,token.get('1.0','end-1c'),email.get())
+            else:self.st.add(key,sender or token.get('1.0','end-1c'),email.get())
         except Exception as e:
             msg.config(text=str(e) if isinstance(e,ValueError) else tr('保存失败，请检查备注、公钥格式与磁盘权限'),fg='#AD333B')
             return
         finish(key)
     row=frame(p);row.pack(side='bottom',fill='x')
-    button(row,tr('保存联系人'),save,True).pack(side='right')
+    caption=i18n.lang('保存并回复','Save and reply') if sender else tr('保存联系人')
+    button(row,caption,save,True).pack(side='right')
     button(row,tr('取消'),finish).pack(side='right',padx=8)
-    if not old:
+    if not old and not sender:
         def paste_key():
             value=d.clipboard()
             if not value:return msg.config(text=tr('剪贴板中没有公钥或名片'),fg='#AD333B')

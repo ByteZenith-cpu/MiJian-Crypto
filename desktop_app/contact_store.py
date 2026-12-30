@@ -5,10 +5,14 @@ from message_codec import need, card, public
 from contact_rules import norm, contact_email
 
 
+def contact_name(self, token):
+    return next((name for name, entry in self.book.items() if entry['card'] == token), None)
+
+
 def last_recipient(self):
     token=self.data.get('last_recipient')
     if token:
-        return next((name for name,f in self.book.items() if f['card']==token),None)
+        return contact_name(self, token)
 
 
 def remember(self,token):

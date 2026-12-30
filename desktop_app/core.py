@@ -32,6 +32,8 @@ class State:
 
     def save(self):
         self._write(self.data)
+    def contact_name(self, token):
+        return contact_store.contact_name(self, token)
     def last_recipient(self):
         return contact_store.last_recipient(self)
     def remember(self, token):
@@ -48,6 +50,8 @@ class State:
         return contact_store.edit_contact(self, old, name, email)
     def add(self, name, s, email=''):
         return contact_store.add(self, name, s, email)
+    def open_private(self, token):
+        return identity_keys.open_private(self, token)
     def decrypt(self, s):
         return identity_keys.decrypt(self, s)
     def author(self, sender):

@@ -52,7 +52,7 @@ def notice(app,message,anchor):
     w.after(2200,w.destroy)
     return w
 
-def read_bar(app,author,body,h,group=None):
+def read_bar(app,author,body,h,group=None,*,private=None):
     w,head=surface(app,d.input_anchor(h))
     seconds=app.st.data.get('read_seconds',60)
     caption=f'{seconds} s  ×' if seconds else '×'
@@ -72,6 +72,9 @@ def read_bar(app,author,body,h,group=None):
             groupview.choose(app,lambda g:app.compose(g) if g else None,group)
         tk.Button(row,text=lang('回复全群','Reply all'),command=reply,bg=BLUE,fg=WHITE,bd=0,padx=10,pady=5).pack(side='right')
         label(row,lang(f'全群 {len(group.others)+1} 人',f'All {len(group.others)+1} members'),12,wraplength=330,justify='left').pack(side='left')
+    elif private:
+        from private_reply import add_action
+        add_action(app,w,private)
     t.bind('<<Copy>>',lambda e:'break')
     w.bind('<Escape>',lambda e:w.destroy())
     if seconds:w.after(seconds*1000,w.destroy)
@@ -146,6 +149,25 @@ class InputBar:
         self.pick.config(text=tr('选联系人 ▾'))
         self.hint.config(text=reason,fg=RED)
         if self.win.winfo_viewable():d.position_bar(self.win,self.win.anchor)
+
+    def reply_to(self, name, sender):
+        from tkinter import messagebox
+        if self.closed or self.app.locked:
+            return
+        if self.token != sender and self.draft.get('1.0', 'end-1c'):
+            previous = self.name or lang('未选择', 'None')
+            if isinstance(self.token, group_session.Group):
+                previous = lang('群聊 · ', 'Group · ') + previous
+            prompt = lang('保留草稿，把收件人从「'+previous+'」改为「'+name+'」？',
+                          'Keep this draft and change the recipient from '+previous+' to '+name+'?')
+            if not messagebox.askyesno('MiJian', prompt, parent=self.win, default='no'):
+                if not self.closed:self.draft.focus_force()
+                return
+        if self.closed or self.app.locked or self.app.st.contact_name(sender) != name:
+            return
+        self.select(name)
+        self.win.lift()
+        self.draft.focus_force()
 
     def select(self,name,previous=False):
         if isinstance(name,group_session.Group):

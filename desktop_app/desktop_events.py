@@ -64,7 +64,7 @@ def tick(self):
                 focus(self.r)
         if kind=='scanned':v[0].complete(v[1])
         if kind=='hot' and not self.scanning and not self.r.grab_current():
-            if self.writer and v not in ('B','Q'):continue
+            if self.writer and v not in ('B','Q','C'):continue
             if v=='Q':self.scan_recipient()
             if v=='B':self.quick()
             if v=='C':self.decrypt()

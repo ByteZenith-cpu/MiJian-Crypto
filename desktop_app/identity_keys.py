@@ -1,6 +1,7 @@
 """Key rotation and decryption with previous identities."""
 from i18n import tr
 import secrets
+from typing import NamedTuple
 from Crypto.Protocol import DH
 from message_codec import need, encode, decode, card, read
 
@@ -24,16 +25,31 @@ def forget_previous(self):
     self.commit(account)
 
 
-def decrypt(self,s):
-    try:body,sender=read(s,self.me)
+class PrivateMessage(NamedTuple):
+    author: str
+    body: str
+    sender: str | None
+    old_key: bool
+
+
+def open_private(self, token):
+    try:
+        body, sender = read(token, self.me)
     except ValueError:
-        for old in reversed(self.data.get('previous',[])):
+        for old in reversed(self.data.get('previous', [])):
             try:
-                body,sender=read(s,DH.import_x25519_private_key(decode(old)))
-            except ValueError:continue
-            return tr('旧密钥 · 请让对方更新名片  /  ')+self.author(sender),body
+                body, sender = read(token, DH.import_x25519_private_key(decode(old)))
+            except ValueError:
+                continue
+            title = tr('旧密钥 · 请让对方更新名片  /  ') + self.author(sender)
+            return PrivateMessage(title, body, sender, True)
         raise
-    return self.author(sender),body
+    return PrivateMessage(self.author(sender), body, sender, False)
+
+
+def decrypt(self, s):
+    message = open_private(self, s)
+    return message.author, message.body
 
 
 def author(self,sender):

@@ -141,8 +141,8 @@ class App:
         return contact_page.find_contact(self, done, query, scanned)
     def dialog(self, title, width, height):
         return shell_view.dialog(self, title, width, height)
-    def add(self, old=None, done=None):
-        return contact_page.add(self, old, done)
+    def add(self, old=None, done=None, *, sender=None):
+        return contact_page.add(self, old, done, sender=sender)
     def mycard(self):
         return identity_page.mycard(self)
     def transfer(self, importing=False):
