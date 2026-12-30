@@ -34,18 +34,73 @@ class Setup {
         if(!Mutex.TryOpenExisting(@"Local\MiJianDesktop",out mutex))return false;
         mutex.Dispose();MessageBox.Show("请先在密笺主界面点击「退出密笺」，再重试。",Title);return true;
     }
+#if UNINSTALL
+    static CheckBox DataChoice(){
+        return new CheckBox{Text="同时删除本机个人数据（不可撤销）",Checked=false,
+            AutoSize=true,ForeColor=Color.Firebrick,Margin=new Padding(0,16,0,6)};
+    }
+    static bool AskRemoval(out bool erase){
+        erase=false;
+        using(var f=new Form{Text="卸载 "+Title,StartPosition=FormStartPosition.CenterScreen,
+            FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,
+            AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Font=new Font("Microsoft YaHei UI",10)}){
+            var body=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.TopDown,
+                WrapContents=false,Padding=new Padding(20)};
+            var check=DataChoice();
+            var hint=new Label{AutoSize=true,MaximumSize=new Size(460,0)};
+            Action refresh=delegate{
+                hint.Text=check.Checked?
+                    "将删除当前和历史私钥、通讯录、群名单、本机设置和登录信息。没有备份可能永久无法解密旧消息。":
+                    "默认保留密钥、通讯录、群名单、设置和登录信息，重新安装后可继续使用。";
+            };
+            check.CheckedChanged+=delegate{refresh();};refresh();
+            var ok=new Button{Text="卸载",AutoSize=true,DialogResult=DialogResult.OK};
+            var cancel=new Button{Text="取消",AutoSize=true,DialogResult=DialogResult.Cancel};
+            var row=new FlowLayoutPanel{AutoSize=true,Margin=new Padding(0,14,0,0)};
+            row.Controls.AddRange(new Control[]{cancel,ok});
+            body.Controls.AddRange(new Control[]{
+                new Label{Text="卸载密笺并移除快捷方式？",AutoSize=true},check,hint,
+                new Label{Text="不会删除云端备份、公开公钥或另行导出的文件。",AutoSize=true},row});
+            f.Controls.Add(body);f.AcceptButton=cancel;f.CancelButton=cancel;
+            if(f.ShowDialog()!=DialogResult.OK)return false;
+            erase=check.Checked;
+            return !erase || MessageBox.Show("请确认已备份需要的密钥。永久删除本机个人数据并卸载？",
+                Title,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+        }
+    }
+    static void RemoveAccount(string directory,bool erase){
+        if(!erase)return;
+        try{
+            if((File.GetAttributes(directory)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException("账户目录是链接，已取消删除。");
+        }catch(DirectoryNotFoundException){return;}catch(FileNotFoundException){return;}
+        foreach(string name in new[]{"account.tmp","account.dpapi"}){
+            string file=Path.Combine(directory,name);
+            File.Delete(file);
+        }
+    }
+#endif
     [STAThread]static int Main(string[] args){
         try{
 #if UNINSTALL
             if(running())return 1;
-            if(MessageBox.Show("卸载密笺 for Win？本机身份和通讯录会保留。",Title,MessageBoxButtons.OKCancel)!=DialogResult.OK)return 0;
+            Application.EnableVisualStyles();
+            bool erase;
+            if(!AskRemoval(out erase))return 0;
+            bool created;
+            using(var guard=new Mutex(true,@"Local\MiJianDesktop",out created)){
+            if(!created){MessageBox.Show("请退出密笺后重试。",Title);return 1;}
+            string local=Folder(Environment.SpecialFolder.LocalApplicationData);
+            if(!Path.IsPathRooted(local))throw new IOException("无法确定本机数据位置。");
+            RemoveAccount(Path.Combine(local,"MiJian"),erase);
             using(var run=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run",true)){
                 if(run!=null && String.Equals(run.GetValue("MiJianForWin") as string,"\""+app+"\" --startup",StringComparison.OrdinalIgnoreCase))
                     run.DeleteValue("MiJianForWin",false);
             }
             foreach(string file in new string[]{desktop,menu,app,Path.Combine(home,"NOTICE.txt")})if(File.Exists(file))File.Delete(file);
             Registry.CurrentUser.DeleteSubKeyTree(SubKey,false);
-            MessageBox.Show("已移除程序和快捷方式。本机身份与通讯录仍在。",Title);
+            }
+            MessageBox.Show(erase?"已卸载并清除本机账户文件。":"已卸载，本机个人数据已保留。",Title);
 #else
             if(args.Length==1 && args[0]=="--check"){
                 using(var sha=SHA256.Create())using(var s=resource("program"))
