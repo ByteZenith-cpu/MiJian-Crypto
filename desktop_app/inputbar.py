@@ -285,9 +285,6 @@ class InputBar:
             self.hint.config(text=groupview.lang('请重新选择已更新的群聊','Reselect updated group') if isinstance(self.token,groupview.Group) else tr('未完成，请检查名片及正文'),fg=RED)
             return 'break'
         try:
-            if sys.platform=='win32':
-                import cloud
-                cloud.record(st,encrypted,self.name,body,True)
             if not group:st.remember(self.token)
         except OSError:pass
         anchor=self.win.anchor

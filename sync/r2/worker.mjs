@@ -93,6 +93,7 @@ async function handle(req,env){
     return reply({etag:obj.etag,size:obj.size,limit:max,...(obj.etag===data.etag?{}:{blob:await obj.text()})});
   }
   if(path==='/put'){
+    if(data.schema!==2)return fail('upgrade',426);
     if(!await quota('write'+hash,60,1))return fail('limit',429);
     if(typeof data.blob==='string' && data.blob.length>max)return fail('size',413);
     if(typeof data.blob!=='string'||data.blob.length<69||!data.blob.startsWith('MJS1.')||

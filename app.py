@@ -640,7 +640,6 @@ class App:
                 return
             if not quiet:mb.showwarning(tr('未能解密'),tr('请复制完整的 MJN1. 备忘录，或发给本机的 MJA1. / MJK1. 密文。'))
             return
-        if not MAC:cloud_ui.cloud.record(self.st,content.strip(),author,plain,False)
         self.clear_result()
         if self.popup and self.popup.winfo_exists():self.popup.destroy()
         if content.strip().startswith('MJG1.'):author=keyshare.lang('群信 · ','Group · ')+author

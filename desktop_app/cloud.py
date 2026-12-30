@@ -55,22 +55,8 @@ def unwrap(c,blob):
         return json.loads(crypt(c,raw[:12]).decrypt_and_verify(raw[12:-16],raw[-16:]))
     except Exception:raise Problem(lang('恢复码不匹配或备份损坏，未覆盖数据','Wrong recovery key or damaged backup')) from None
 
-def record(st,packet,label,body,outgoing):
-    c=st.data.get('cloud',{})
-    if not isinstance(body,str) or not c.get('history') or not packet.startswith(('MJA1.','MJK1.','MJG1.')):return
-    log=st.data.setdefault('cloud_history',{}).setdefault(c['email'],{})
-    key=hashlib.sha256(packet.encode()).hexdigest()
-    if key in log:return
-    log[key]=[int(time.time()),str(label),body,outgoing]
-    try:
-        st.save()
-    except Exception:
-        log.pop(key,None)
-        c['save_error']=True
-
 def local_data(st,c):
-    return dict(book={n:dict(card=v['card'],email=v.get('email','')) for n,v in st.book.items()},
-                groups=st.data.get('groups',{}),history=st.data.get('cloud_history',{}).get(c['email'],{}))
+    return dict(book={n:dict(card=v['card'],email=v.get('email','')) for n,v in st.book.items()})
 
 def merge(local,remote,base,kind):
     result={}
@@ -78,7 +64,6 @@ def merge(local,remote,base,kind):
         a,b=local.get(name),remote.get(name)
         old=base.get(name)
         if a==b:value=a
-        elif kind=='history' and a and b:value=b
         elif old==fingerprint(a) or (not old and not a):value=b
         elif old==fingerprint(b) or (not old and not b):value=a
         else:raise Problem(lang('两台设备有冲突，请先核对：','Conflicting changes: ')+name[:48])
@@ -87,17 +72,20 @@ def merge(local,remote,base,kind):
                 check(not a or a['card']==value['card'],'联系人公钥有变化，请手动核对','Contact key changed. Verify manually')
                 if not (norm(name)==name and 0<len(name)<=48 and name.isprintable() and card(public(value['card']))==value['card']):raise ValueError()
                 contact_email(value.get('email',''))
-            if kind=='groups' and a:
-                check(a.get('gid')==value.get('gid') and a.get('owner')==value.get('owner') and max(a.get('known_rev',0),a.get('rev',0))<=value.get('rev',0) if a!=value else True,'群名单版本冲突','Group version conflict')
             result[name]=value
     return result
 
 def sync(st,restore=False):
     c=st.data['cloud']
-    options=[k for k in ('book','groups','history','identity') if c.get(k)]
+    c.pop('groups',None)
+    c.get('base',{}).pop('groups',None)
+    c.pop('history',None)
+    c.pop('save_error',None)
+    c.get('base',{}).pop('history',None)
+    options=[k for k in ('book','identity') if c.get(k)]
     check(options or restore,'请先选择同步内容','Select data to sync')
     check(c.get('recovery'),'请先设置恢复码','Set recovery key first')
-    marker=fingerprint([card(st.me),options,{k:v for k,v in local_data(st,c).items() if k in options},c['recovery']])
+    marker=fingerprint(["no-history",card(st.me),options,{k:v for k,v in local_data(st,c).items() if k in options},c['recovery']])
     info=request('get',c,etag=c.get('etag','') if not restore and c.get('marker')==marker else '')
     c['limit']=info.get('limit')
     if info['etag'] and 'blob' not in info:
@@ -107,6 +95,7 @@ def sync(st,restore=False):
     check(etag or not c.get('etag'),'云端已清空，请重新登录','Cloud cleared. Sign in again')
     remote=unwrap(c,info['blob']) if etag else {}
     original=fingerprint(remote)
+    remote={k:v for k,v in remote.items() if k in ('owner','book','identity')}
     if restore:
         check('identity' in remote,'没有云端身份备份','No identity backup')
         blob=decode(remote['identity'])
@@ -123,13 +112,6 @@ def sync(st,restore=False):
             cards=[f['card'] for f in changes.values()]
             check(me not in cards and len(set(cards))==len(cards),'联系人重复，请先合并','Duplicate contacts')
             st.data['book']=st.book={n:dict(f,verified=st.book.get(n,{}).get('verified',False)) for n,f in changes.items()}
-        if k=='groups':
-            for g in changes.values():
-                check(g.get('local',me)==me,'群名单仍绑定旧身份，请先处理换钥或关闭群同步','Group tied to old identity. Update it or disable group sync')
-                if not 2<=len(g['cards'])<g['limit']<=10 or me in g['cards'] or len(set(g['cards']))!=len(g['cards']):raise ValueError()
-                for token in g['cards']:public(token)
-            st.data[k]=changes
-        if k=='history':st.data.setdefault('cloud_history',{})[c['email']]=changes
         remote[k]=changes
         base[k]={name:fingerprint(value) for name,value in changes.items()}
     if 'identity' in options:
@@ -139,6 +121,6 @@ def sync(st,restore=False):
             old=migration.unpack(decode(remote['identity']),c['recovery'])
             check(old['current']==st.data['key'],'密钥已变化，请核对','Key changed. Verify first')
     if fingerprint(remote)!=original:
-        info=request('put',c,etag=etag,blob=wrap(c,remote))
-    c.update(marker=fingerprint([me,options,{k:v for k,v in local_data(st,c).items() if k in options},c['recovery']]),etag=info['etag'],size=info['size'],last=int(time.time()))
+        info=request('put',c,etag=etag,blob=wrap(c,remote),schema=2)
+    c.update(marker=fingerprint(['no-history',me,options,{k:v for k,v in local_data(st,c).items() if k in options},c['recovery']]),etag=info['etag'],size=info['size'],last=int(time.time()))
     return st.data

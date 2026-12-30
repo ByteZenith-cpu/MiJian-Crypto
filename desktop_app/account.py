@@ -79,7 +79,7 @@ def run(a,restore=False,auto=False):
     if time.time()-c.get('attempt',0)<60:return notify(a,L('两次同步请间隔 60 秒','Wait 60 seconds between syncs'))
     if getattr(a,'cloud_job',None):return
     if not c.get('recovery'):return notify(a,L('请先点「恢复码」，新电脑请输入原恢复码。','Set your recovery key first.'))
-    if not restore and not any(c.get(k) for k in ('identity','groups','book','history')):
+    if not restore and not any(c.get(k) for k in ('identity','book')):
         return notify(a,L('请先选择同步内容','Select data to sync'))
     c['attempt']=time.time()
     a.st.save()
@@ -94,13 +94,10 @@ def run(a,restore=False,auto=False):
                     a.clear_result()
                     return notify(a,L('身份已恢复。请重新同步。','Identity restored. Sync again.'))
             return notify(a,L('已取消','Cancelled'))
-        if result.get('groups')!=a.st.data.get('groups') and a.st.data.get('groups'):
-            if not mb.askyesno(title(),L('云端群名单发生变化。确认更新本机群聊？发信前请核对名单。','Apply cloud group changes? Verify members before writing.'),parent=a.r,default='no'):
-                return notify(a,L('未应用群名单，请稍后重新同步','Roster changes not applied. Sync again later.'))
-            if a.locked or original!=cloud.fingerprint(a.st.data):return
-        persist(a,result)
+        persist(a,dict(a.st.data,book=result['book'],cloud=result['cloud']))
         notify(a,L('同步完成','Synced'))
-    start(a,'restore' if restore else 'sync',done,a.st.data)
+    snapshot={k:a.st.data[k] for k in ('key','book','cloud','previous') if k in a.st.data}
+    start(a,'restore' if restore else 'sync',done,snapshot)
 
 def startup(a):
     if not getattr(a,'locked',True) and a.st.data.get('cloud',{}).get('startup'):run(a,auto=True)
@@ -165,16 +162,16 @@ def show(a):
     usage='%.2f MiB'%(c.get('size',0)/1048576) if 'size' in c else '—'
     line(c['email']+'   ·   '+usage+(' / %g MiB'%(quota/1048576) if quota else ''))
     line(L('上次同步  ','Last sync  ')+(time.strftime('%Y-%m-%d %H:%M',time.localtime(c['last'])) if c.get('last') else '—'))
-    if c.get('save_error'):line(L('有记录未保存，请检查磁盘空间和权限。','History save failed. Check disk space and permissions.'),RED)
+    line(L('仅支持通讯录和身份备份。聊天正文、草稿和群名单不参与同步。','Only contacts and identity backups sync. Messages, drafts and group lists stay out of sync.'))
     def toggle(k,v):
-        if v.get() and k in ('identity','history'):
-            msg=L('包括当前和旧私钥。泄露可能导致身份被冒用、历史消息被读取。云端存储有风险。确认自愿加密上传？','Includes current and past private keys. Exposure risks impersonation and past messages. Accept cloud storage risk?') if k=='identity' else L('从现在起保存密笺加密和解密的正文，含未发送的加密草稿。仅在同步时加密上传。','Save text when encrypting or decrypting, including unsent encrypted drafts. Upload encrypted on sync.')
+        if v.get() and k=='identity':
+            msg=L('包括当前和旧私钥。泄露可能导致身份被冒用、历史消息被读取。云端存储有风险。确认自愿加密上传？','Includes current and past private keys. Exposure risks impersonation and past messages. Accept cloud storage risk?')
             if not mb.askyesno(title(),msg,parent=a.r,default='no'):
                 v.set(False)
                 return
         c[k]=v.get()
         a.st.save()
-    for k,caption in [('startup',L('启动并解锁后同步','Sync on startup after unlock')),('book',L('通讯录','Contacts')),('groups',L('群聊名单','Group lists')),('history',L('聊天记录','Message history')),('identity',L('个人身份备份（含私钥）','Identity backup (private keys)'))]:
+    for k,caption in [('startup',L('启动并解锁后同步','Sync on startup after unlock')),('book',L('通讯录','Contacts')),('identity',L('个人身份备份（含私钥）','Identity backup (private keys)'))]:
         v=tk.BooleanVar(p,c.get(k,False))
         tk.Checkbutton(p,text=caption,variable=v,command=lambda k=k,v=v:toggle(k,v),bg=WHITE,fg=RED if k=='identity' else INK,font=(FONT,-14)).pack(anchor='w')
     def recovery():
@@ -206,27 +203,9 @@ def show(a):
     btn(r,L('立即同步','Sync now'),lambda:run(a),True)
     btn(r,L('恢复码','Recovery key'),recovery)
     btn(r,L('恢复云端身份','Restore identity'),lambda:run(a,True))
-    btn(r,L('查看记录','History'),lambda:history(a,c))
     r=row()
     btn(r,L('退出登录','Sign out'),lambda:leave('logout'))
     btn(r,L('退出其他设备','Sign out others'),lambda:start(a,'others',lambda _:notify(a,L('已退出其他设备','Other devices signed out'))))
     btn(r,L('删除云端备份','Delete cloud data'),lambda:leave('delete'))
     btn(r,L('本机退出','Local logout'),lambda:leave('local'))
     line(L('关闭同步不会删除备份。退出前请保管恢复码。本机退出不会撤销服务器会话。','Disabling sync keeps backups. Save recovery key before logout. Local logout leaves server sessions active.'))
-
-def history(a,c):
-    w,p=a.dialog(L('聊天记录','History'),550,440)
-    w.grab_set()
-    def clear():
-        if not mb.askyesno(title(),L('清空本机聊天记录？启用聊天同步后，下次同步也会删除云端对应记录。','Clear local messages? Next history sync will remove matching cloud records.'),parent=w,default='no'):return
-        a.st.data.get('cloud_history',{}).pop(c['email'],None)
-        c.pop('save_error',None)
-        a.st.save()
-        w.destroy()
-        show(a)
-    button(p,L('清空记录','Clear history'),clear).pack(side='bottom')
-    box=tk.Text(p,wrap='word',font=(FONT,-14))
-    box.pack(fill='both',expand=True)
-    for stamp,label,body,sent in sorted(a.st.data.get('cloud_history',{}).get(c['email'],{}).values()):
-        box.insert('end',time.strftime('%Y-%m-%d %H:%M',time.localtime(stamp))+(' → ' if sent else ' ← ')+label+'\n'+body+'\n\n')
-    box.config(state='disabled')
