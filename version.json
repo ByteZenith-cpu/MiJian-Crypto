@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.5",
-  "size": 25555548,
+  "version": "1.6.6",
+  "size": 25559758,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "b47795a92150e0589e73203639e33c191027b2df093ff7e4080de3e192c3f89b",
-  "setup_sha256": "2b3b07ede964113b7885474665b80fc17abbc86a5bb2f20df216a7a4764dd2e6",
-  "notes": "修复切换应用丢失草稿和 Ctrl + Enter 换行，支持长信、可调字号与读信时间，统一个人和群聊选择。群内换钥前请全员升级。"
+  "sha256": "7f220d2bba543c03b972428ad1c14b448921e029366ddaeb2954c9abf8cd4a2f",
+  "setup_sha256": "4ee025388ebf15b1095ec589f1779f18c946597ea66697e665dd075142473b39",
+  "notes": "首页可设置应用锁，给自己新增读信和加密后试读，支持自定义读信时间和字号。"
 }
