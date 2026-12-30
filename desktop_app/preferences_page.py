@@ -68,9 +68,6 @@ def settings(self):
         b.pack(anchor='w',pady=1)
     edit=button(p,tr('自定义快捷键'),self.edit_shortcuts)
     edit.place(relx=1.0,y=0,anchor='ne')
-    if not MAC:
-        lockbutton=button(p,applock.t('应用锁','App lock'),lambda:applock.configure(self))
-        lockbutton.place(relx=1.0,y=50,anchor='ne')
     self.st.data.setdefault('toolbar',True)
     try:started=startup.enabled()
     except OSError:started=None

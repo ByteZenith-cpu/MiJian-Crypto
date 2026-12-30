@@ -1,5 +1,7 @@
 """A dedicated topmost note form. No passwords or notes go into account data."""
-from i18n import tr
+from i18n import tr, lang
+from tkinter import messagebox
+from reading import size
 import tkinter as tk
 import notes
 import sys
@@ -23,7 +25,20 @@ class NoteWindow:
         w.bind('<Escape>',lambda e:self.close())
         self.frame=p=tk.Frame(w,bg=WHITE,padx=20,pady=16)
         p.pack(fill='both',expand=True)
+        self.render(token)
+
+    def render(self,token):
+        w,p=self.win,self.frame
+        for child in p.winfo_children():child.destroy()
+        self.token=token
         reading=token is not None
+        self.source=None
+        tabs=tk.Frame(p,bg=WHITE)
+        tabs.pack(fill='x',pady=(0,10))
+        for mode,title in [(False,tr('写信')),(True,tr('读信'))]:
+            tk.Button(tabs,text=title,command=lambda m=mode:self.switch(m),bd=0,pady=7,
+                      font=(FONT,-16,'bold'),bg=BLUE if mode==reading else '#EBEEFF',
+                      fg=WHITE if mode==reading else BLUE).pack(side='left',expand=True,fill='x')
         label(p,tr('读给自己的密信') if reading else tr('给自己写一条密信'),20,INK,True).pack(fill='x')
         intro=(tr('输入加密时的口令。解密只在本机进行。') if reading else
                tr('只把密文存进备忘录。换一台设备，用同一口令阅读。'))
@@ -35,13 +50,18 @@ class NoteWindow:
             self.body.bind('<<Paste>>',self.reset_timeout)
             label(p,tr('专用口令   ·   15 至 256 个字符，建议用随机长口令'),13,INK,True).pack(fill='x',pady=(12,4))
         else:
+            label(p,lang('粘贴完整的 MJN1. 密文','Paste the full MJN1. ciphertext'),14,INK,True).pack(fill='x')
+            self.source=self.text_area(5)
+            self.source.insert('1.0',token)
+            self.source.bind('<KeyPress>',self.reset_timeout)
+            tk.Button(p,text=lang('粘贴密文','Paste ciphertext'),command=self.paste,bd=0,fg=BLUE,bg=WHITE).pack(anchor='e')
             label(p,tr('备忘录口令'),14,INK,True).pack(fill='x',pady=(0,4))
         self.secret=self.entry()
         self.confirm=None
         if not reading:
             label(p,tr('再输入一次'),13,INK,True).pack(fill='x',pady=(9,4))
             self.confirm=self.entry()
-        self.msg=label(p,tr('忘记口令无法找回，请与密文分开保管。') if not reading else tr('解密后 60 秒自动隐藏。'),13,
+        self.msg=label(p,tr('忘记口令无法找回，请与密文分开保管。') if not reading else self.timeout_label(),13,
                        wraplength=436,justify='left')
         self.msg.pack(fill='x',pady=(10,8))
         self.actions=tk.Frame(p,bg=WHITE)
@@ -54,7 +74,27 @@ class NoteWindow:
         w.deiconify()
         w.grab_set()
         w.lift()
-        (self.secret if reading else self.body).focus_force()
+        (self.secret if token else self.source if reading else self.body).focus_force()
+
+    def timeout_label(self):
+        n=self.app.st.data.get('read_seconds',60)
+        return lang(f'解密后 {n} 秒自动隐藏',f'Hide after {n} seconds') if n else lang('请手动关闭','Close manually')
+
+    def switch(self,reading):
+        if reading==(self.token is not None):return
+        area=self.source if self.source is not None else self.body
+        if area.get('1.0','end-1c') or self.secret.get() or (self.confirm and self.confirm.get()):
+            if not messagebox.askokcancel('MiJian',lang('切换将清空本页输入，继续吗？','Clear this form and switch?'),parent=self.win):return
+        self.render('' if reading else None)
+
+    def paste(self):
+        token=d.clipboard(notes.MAX_TEXT)
+        if not token.startswith(notes.PREFIX):
+            return self.msg.config(text=tr('请复制完整的 MJN1. 备忘录'),fg=RED)
+        self.source.delete('1.0','end')
+        self.source.insert('1.0',token)
+        self.secret.focus_set()
+        self.reset_timeout()
 
     def center(self):
         w=self.win
@@ -65,9 +105,13 @@ class NoteWindow:
         w.geometry(f'+{x}+{y}')
 
     def text_area(self,height):
-        t=tk.Text(self.frame,width=42,height=height,font=(FONT,-16),bg='#F1F4FC',fg=INK,
+        panel=tk.Frame(self.frame,bg=WHITE)
+        panel.pack(fill='x')
+        px=size(self.app) if height==10 else 16
+        t=tk.Text(panel,width=max(24,800//px),height=min(height,300//(px+10)),font=(FONT,-px),bg='#F1F4FC',fg=INK,
                   relief='flat',wrap='char',padx=10,pady=8,undo=False,exportselection=False)
-        t.pack(fill='x')
+        from reading import pack_text
+        pack_text(t,panel)
         for event in ('<<Copy>>','<<Cut>>'):t.bind(event,lambda e:'break')
         return t
 
@@ -104,7 +148,7 @@ class NoteWindow:
                 cipher=notes.lock(self.body.get('1.0','end-1c'),self.secret.get(),self.confirm.get())
                 self.finish(None,cipher)
             else:
-                self.finish(notes.unlock(self.token,self.secret.get()))
+                self.finish(notes.unlock(self.source.get("1.0","end-1c"),self.secret.get()))
         except ValueError as e:
             self.msg.config(text=str(e),fg=RED)
             self.secret.delete(0,'end')
@@ -129,9 +173,11 @@ class NoteWindow:
             t.insert('1.0',plain)
             t.config(state='disabled')
             t.focus_set()
-            label(p,tr('60 秒后自动隐藏，按 Esc 可立即关闭。'),13).pack(fill='x',pady=10)
+            label(p,self.timeout_label(),13).pack(fill='x',pady=10)
         self.actions=tk.Frame(p,bg=WHITE)
         self.actions.pack(fill='x')
         self.button(tr('完成') if plain is None else tr('立即隐藏'),self.close,True)
         self.center()
-        if plain is not None:self.timer=self.win.after(60000,self.close)
+        seconds=self.app.st.data.get('read_seconds',60)
+        if plain is not None and seconds:self.timer=self.win.after(seconds*1000,self.close)
+        if plain is None:self.button(tr('读信'),lambda:self.render(cipher))

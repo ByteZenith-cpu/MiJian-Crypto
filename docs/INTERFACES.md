@@ -461,15 +461,19 @@
 
 ### NoteWindow
 
-- [`NoteWindow.__init__(self, app, token=None)`](../desktop_app/notewindow.py#L12)
-- [`NoteWindow.center(self)`](../desktop_app/notewindow.py#L59)
-- [`NoteWindow.text_area(self, height)`](../desktop_app/notewindow.py#L67)
-- [`NoteWindow.entry(self)`](../desktop_app/notewindow.py#L74)
-- [`NoteWindow.button(self, title, fn, primary=False)`](../desktop_app/notewindow.py#L85)
-- [`NoteWindow.reset_timeout(self, event=None)`](../desktop_app/notewindow.py#L91)
-- [`NoteWindow.close(self)`](../desktop_app/notewindow.py#L95)
-- [`NoteWindow.apply(self)`](../desktop_app/notewindow.py#L101)
-- [`NoteWindow.finish(self, plain, cipher=None)`](../desktop_app/notewindow.py#L116)
+- [`NoteWindow.__init__(self, app, token=None)`](../desktop_app/notewindow.py#L14)
+- [`NoteWindow.render(self, token)`](../desktop_app/notewindow.py#L30)
+- [`NoteWindow.timeout_label(self)`](../desktop_app/notewindow.py#L79)
+- [`NoteWindow.switch(self, reading)`](../desktop_app/notewindow.py#L83)
+- [`NoteWindow.paste(self)`](../desktop_app/notewindow.py#L90)
+- [`NoteWindow.center(self)`](../desktop_app/notewindow.py#L99)
+- [`NoteWindow.text_area(self, height)`](../desktop_app/notewindow.py#L107)
+- [`NoteWindow.entry(self)`](../desktop_app/notewindow.py#L118)
+- [`NoteWindow.button(self, title, fn, primary=False)`](../desktop_app/notewindow.py#L129)
+- [`NoteWindow.reset_timeout(self, event=None)`](../desktop_app/notewindow.py#L135)
+- [`NoteWindow.close(self)`](../desktop_app/notewindow.py#L139)
+- [`NoteWindow.apply(self)`](../desktop_app/notewindow.py#L145)
+- [`NoteWindow.finish(self, plain, cipher=None)`](../desktop_app/notewindow.py#L160)
 
 
 ## desktop_app/preferences_page.py
@@ -528,8 +532,8 @@
 - [`layout(self, name, sub)`](../desktop_app/shell_view.py#L55)
 - [`panel(self)`](../desktop_app/shell_view.py#L63)
 - [`home(self)`](../desktop_app/shell_view.py#L67)
-- [`demo(self)`](../desktop_app/shell_view.py#L100)
-- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L104)
+- [`demo(self)`](../desktop_app/shell_view.py#L102)
+- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L106)
 
 ## desktop_app/shortcut_settings.py
 

@@ -10,7 +10,7 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.6.5 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.6.6 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -92,7 +92,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 | --- | --- |
 | 给好友发一条加密消息 | 双方互换名片，点「写信」。密文以 `MJA1.` 开头 |
 | 在邮件或其他聊天软件里用密笺 | 按 Alt + E 打开加密栏，手选联系人，把密文粘贴到正文 |
-| 在共享备忘录里保存自己的文字 | 点「给自己」，设置专用长口令。密文以 `MJN1.` 开头 |
+| 在共享备忘录里保存自己的文字 | 点「给自己 → 写信」，设置专用长口令。密文以 `MJN1.` 开头 |
 | 在另一台设备读自己的备忘录 | 在密笺中点「读信」，或用浏览器[在线读信](https://mijian.fun/read/) · [下载离线阅读页](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Reader.html) |
 | 换电脑，沿用原来的好友名片 | 在「我的名片」中打开[密钥迁移](GUIDE.md#换电脑时迁移密钥) |
 
@@ -112,11 +112,11 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 ## 加密备忘录怎么跨设备阅读？
 
-点「给自己」，写下正文，设置一个至少 15 个字符的专用长口令。把完整的 `MJN1.` 密文粘贴到备忘录。
+点「给自己 → 写信」，写下正文，设置一个至少 15 个字符的专用长口令。把完整的 `MJN1.` 密文粘贴到备忘录。
 
 - **手机或电脑浏览器**：打开[在线读信](https://mijian.fun/read/)，确认地址是 `https://mijian.fun/read/`，粘贴完整密文，输入原口令，点「解密阅读」。页面在浏览器本地解密，加载后可断网使用。
 - **离线阅读**：下载[离线阅读页](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Reader.html)，在支持 Web Crypto 的浏览器中打开。
-- **Windows 客户端**：复制完整密文，点「读信」，输入原口令。
+- **Windows 客户端**：打开「给自己 → 读信」，粘贴完整密文，输入原口令后点「解密阅读」。
 
 发行包内的 MiJian-Reader.html 只读个人备忘录。官网网页收发还支持私聊。读备忘录只需口令，切勿向公钥目录提交私钥或迁移码。
 
@@ -179,6 +179,10 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 </details>
 
+## Windows 1.6.6 · 给自己读信
+
+在收发首页点「应用锁」即可设置密码或 Windows Hello。「给自己」新增读信页，可直接粘贴密文，解密后按设置中的读信时间隐藏。写信加密后也可以直接试读。
+
 ## Windows 1.6.5 · 长信与群聊
 
 - 首页点「写信」可搜索个人或群聊。切换应用复制资料时，草稿留在写信栏，按 Ctrl + Enter 加密，直接回车换行。复制成功后密文显示 10 秒，复制失败时保留窗口。离开电脑前请关闭明文窗口或上锁。
@@ -219,7 +223,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 ## Windows 应用锁
 
-在「设置与更新 → 应用锁」设置独立密码，可同时允许 Windows Hello。默认关闭，开启后启动需解锁。按 Alt + L 或托盘右键「立即锁定」，会关闭未保存的草稿。锁定后点悬浮栏「写信」「读信」或按快捷键，验证成功后接着操作。仅手动锁定，不会因闲置自动上锁。
+在「收发首页 → 应用锁」设置独立密码，可同时允许 Windows Hello。默认关闭，开启后启动需解锁。按 Alt + L 或托盘右键「立即锁定」，会关闭未保存的草稿。锁定后点悬浮栏「写信」「读信」或按快捷键，验证成功后接着操作。仅手动锁定，不会因闲置自动上锁。
 
 这是本机界面访问限制，不能替代 Windows 账户安全或抵御同一账户下的恶意程序。请保管好密码，提前备份身份。Windows Hello 可能允许系统 PIN。
 

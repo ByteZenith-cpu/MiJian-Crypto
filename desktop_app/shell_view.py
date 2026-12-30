@@ -9,7 +9,7 @@ import network
 import account as cloud_ui
 from version import VERSION
 from ui_widgets import NAV, BLUE, GRAY, WHITE, LIGHT, FONT, frame, text, button, center, focus
-from app_platform import MAC
+from app_platform import MAC, applock
 
 
 def build_shell(self):
@@ -94,6 +94,8 @@ def home(self):
     bar=frame(self.main);bar.pack(fill='x')
     for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(tr('单机体验'),self.demo)]:
         button(bar,title,action).pack(side='left',padx=(0,7))
+    if not MAC:
+        button(bar,i18n.lang('应用锁','App lock'),lambda:applock.configure(self)).pack(side='left')
     text(bar,tr('已保存 %d 位联系人')%len(self.st.book),13,False,GRAY).pack(side='right')
 
 
