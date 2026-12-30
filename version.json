@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.7",
-  "size": 25563482,
+  "version": "1.6.8",
+  "size": 25568098,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "f0d92aad7e956200da1b7e8f20aa1cc5d440d3c59db5fffe03b1fae8ad23c2a9",
-  "setup_sha256": "b3b40e785e8125dcae60cdc0d92fbd7454813ad67b09ef6b0889efbc9f1b2bb1",
-  "notes": "私信可直接回复，陌生名片可保存后回复。已有草稿保留，切换收件人前请确认。"
+  "sha256": "ff30bd7587a46ff97661687472701180eef946be29a3b88a4614653070644548",
+  "setup_sha256": "0d5424959dbcab7cfce5bbb507bc40e74b758bf27a77842e2ee0cccf1dc1cc3e",
+  "notes": "写信栏和读信栏可拖动并记住位置，右键恢复自动定位。修复回复时写信栏向右漂移。"
 }
