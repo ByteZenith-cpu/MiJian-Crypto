@@ -10,16 +10,13 @@
 | SHA256SUMS.txt | 两个 EXE 和离线阅读页的校验值 |
 | version.json、version.sig | 在线更新清单与 Ed25519 签名 |
 
-## Windows 1.6.2 · 群聊名单同步
+## Windows 1.6.3 · 模块重构与接口文档
 
-两台 Windows 电脑都升级到 1.6.2 并恢复同一身份后，在「我的账号」分别勾选「群聊名单」。先在有最新名单的电脑点「立即同步」，再到另一台同步并确认。发送前核对群成员。
+- 公钥目录与云同步共用禁止 HTTP 跳转的规则，各自处理服务错误。
+- 统一账户、二维码和群聊界面的中英文文字选择。
+- 公开 [开发指南](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/DEVELOPMENT.md)、[HTTP API](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/docs/API.md) 和 [桌面接口索引](https://github.com/ByteZenith-cpu/MiJian-Crypto/blob/v1.6.3/docs/INTERFACES.md)。
 
-- 默认关闭，独立于个人通讯录和身份备份。仅同步密笺保存的群名单，不读取微信群成员。
-- 较新的完整名单优先，同版本成员冲突时停止合并。请用群主最新的 MGC2 更新。
-- 继续保留 1.6.1 的隐私保护，不记录或同步聊天正文和草稿。
-- 请勿混用 1.6.1 同步，该版本写入时会移除云端群名单。
-
-Optional group roster sync is back. Update all PCs to 1.6.2 before syncing. No chat history or drafts are backed up.
+This maintenance release shares language and redirect handling across modules and documents the desktop and HTTP interfaces. Existing keys and message formats remain compatible.
 
 **升级会保留身份和通讯录。** 已有联系人时默认在托盘运行，点密笺图标打开管理页。旧版用户也可在「设置与更新」检查更新。
 
