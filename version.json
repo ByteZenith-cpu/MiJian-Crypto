@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.6.4",
-  "size": 25540627,
+  "version": "1.6.5",
+  "size": 25555548,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "230bb6d8cf943fa3a63e49aab5d8b6b8b1156a5d800272b91ab337e491378cc7",
-  "setup_sha256": "10e218203a7ea0b3f3c2406d4d1dbe149e27256323cfdb4b3597e74693a81624",
-  "notes": "拆分桌面功能模块，统一账户保存流程，更新开发指南与接口索引。"
+  "sha256": "b47795a92150e0589e73203639e33c191027b2df093ff7e4080de3e192c3f89b",
+  "setup_sha256": "2b3b07ede964113b7885474665b80fc17abbc86a5bb2f20df216a7a4764dd2e6",
+  "notes": "修复切换应用丢失草稿和 Ctrl + Enter 换行，支持长信、可调字号与读信时间，统一个人和群聊选择。群内换钥前请全员升级。"
 }
