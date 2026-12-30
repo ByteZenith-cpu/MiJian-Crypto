@@ -5,7 +5,7 @@ from tkinter import messagebox as mb,simpledialog
 from types import SimpleNamespace
 import cloud,network,migration,i18n
 from core import card,code,contact_email
-from keyshare import lang as L
+from i18n import lang as L
 from transferwindow import button
 from inputbar import FONT,WHITE,BLUE,INK,RED
 

@@ -16,7 +16,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 **English UI** · Select **设置与更新 / EN → Language → English**. MiJian remembers your choice.
 
-[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[图文使用指南](GUIDE.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases)
+[官网 mijian.fun](https://mijian.fun/)　 · 　[在线查询公钥](https://mijian.fun/key/)　 · 　[图文使用指南](GUIDE.md)　 · 　[开发指南](DEVELOPMENT.md)　 · 　[安全说明](#安全说明)　 · 　[功能预告](#功能预告)　 · 　[全部发行版](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases)
 
 第一次用密笺？[▶ 看视频，学会收发第一条加密消息 / Watch the tutorial](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues/1) · 1 分 38 秒 · 中英字幕
 
@@ -234,6 +234,8 @@ Windows 版更新较频繁，Mac 版不定期更新，两端版本可能不同�
 最希望先用上哪一项？欢迎在 [Issues](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues) 里告诉我们。
 
 ## 开源与反馈
+
+[HTTP API 文档](docs/API.md) · [桌面端 Python 接口索引](docs/INTERFACES.md)
 
 密笺自有代码采用 [MIT 许可证](LICENSE)。欢迎[提交问题或建议](https://github.com/ByteZenith-cpu/MiJian-Crypto/issues)，请用虚构消息复现问题，勿上传真实聊天内容、账户文件或私钥。
 

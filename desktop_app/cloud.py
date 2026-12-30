@@ -1,9 +1,10 @@
 """Opt-in, encrypted Windows snapshots. No network access on import."""
 import hashlib,json,os,time,base64
-from urllib.request import Request,build_opener
+from urllib.request import Request
 from urllib.error import HTTPError
 from Crypto.Cipher import AES
-from keyshare import NoRedirect,lang
+from http_transport import open_request
+from i18n import lang
 from core import card,code,public,contact_email,encode,decode,norm
 import migration,network
 
@@ -20,7 +21,7 @@ def request(path,c,**data):
     if c.get('token'):headers['Authorization']='Bearer '+c['token']
     req=Request(URL+path,json.dumps(dict(email=c['email'],**data)).encode(),headers)
     try:
-        with build_opener(NoRedirect()).open(req,timeout=15) as r:
+        with open_request(req,timeout=15) as r:
             return json.load(r)
     except HTTPError as e:
         try:reason=json.loads(e.read(1024)).get('error')

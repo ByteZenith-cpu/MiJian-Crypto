@@ -3,7 +3,7 @@ from PIL import Image, ImageGrab
 import qrcode
 import zxingcpp
 from core import card, public
-from keyshare import lang
+from i18n import lang
 
 
 def export(path, token):

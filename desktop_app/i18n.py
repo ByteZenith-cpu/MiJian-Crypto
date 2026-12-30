@@ -2,6 +2,11 @@
 language = 'zh'
 
 
+def lang(zh, en):
+    """Choose a localized literal using the active application language."""
+    return en if language == 'en' else zh
+
+
 def set_language(value):
     global language
     language = 'en' if value == 'en' else 'zh'

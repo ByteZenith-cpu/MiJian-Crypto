@@ -328,15 +328,15 @@ class App:
             button(bar,title,action).pack(side='left',padx=(0,7))
         text(bar,tr('已保存 %d 位联系人')%len(self.st.book),13,False,GRAY).pack(side='right')
     def group_title(self):
-        return keyshare.lang('群聊','Groups')
+        return i18n.lang('群聊','Groups')
 
     def group_contacts(self):
         import groupview
-        self.layout(self.group_title(),keyshare.lang('读信识别 MGC1 群名片、MGC2 完整名单更新和 MGC3 换钥申请。','Read an MGC1. invitation to save a group separately.'))
+        self.layout(self.group_title(),i18n.lang('读信识别 MGC1 群名片、MGC2 完整名单更新和 MGC3 换钥申请。','Read an MGC1. invitation to save a group separately.'))
         row=frame(self.main);row.pack(fill='x',pady=(0,10))
-        button(row,keyshare.lang('个人联系人','People'),self.contacts).pack(side='left')
-        button(row,keyshare.lang('＋ 创建群聊','New group'),self.groups,True).pack(side='right')
-        button(row,keyshare.lang('读取群名片','Read invitation'),self.decrypt).pack(side='right',padx=8)
+        button(row,i18n.lang('个人联系人','People'),self.contacts).pack(side='left')
+        button(row,i18n.lang('＋ 创建群聊','New group'),self.groups,True).pack(side='right')
+        button(row,i18n.lang('读取群名片','Read invitation'),self.decrypt).pack(side='right',padx=8)
         p=self.panel()
         listing=tk.Listbox(p,height=7,exportselection=False,font=(FONT,-16),bg='#F4F7FD',fg=INK,bd=0,highlightthickness=0)
         listing.pack(fill='x')
@@ -349,12 +349,12 @@ class App:
         def refresh(event=None):
             k=selected()
             if not k:
-                detail.config(text=keyshare.lang('还没有群聊。创建群聊或复制朋友发来的群名片。','Create a group or read an invitation.'))
+                detail.config(text=i18n.lang('还没有群聊。创建群聊或复制朋友发来的群名片。','Create a group or read an invitation.'))
                 return
             v=groups[k]
             owner=v.get('owner')
-            source=(keyshare.lang('我是群主','Owner') if owner==card(self.st.me) else self.st.author(owner))+' · ' if owner else ''
-            if v.get('pending'):source=keyshare.lang('待更新 · ','Pending · ')+source
+            source=(i18n.lang('我是群主','Owner') if owner==card(self.st.me) else self.st.author(owner))+' · ' if owner else ''
+            if v.get('pending'):source=i18n.lang('待更新 · ','Pending · ')+source
             detail.config(text=source+groupview.summary(self.st,groupview.Group(k,v['cards'],v['limit'])))
         def choose(event=None):
             k=selected()
@@ -372,7 +372,7 @@ class App:
         if keys:
             import groupcard
             actions=frame(p);actions.pack(fill='x')
-            button(actions,keyshare.lang('查看成员 / 写群信','Members / Write'),choose,True).pack(side='left')
+            button(actions,i18n.lang('查看成员 / 写群信','Members / Write'),choose,True).pack(side='left')
             def manage():
                 k=selected()
                 if not k:return
@@ -383,7 +383,7 @@ class App:
             def caption(event=None):
                 k=selected()
                 if not k:return
-                manage_btn.config(text=keyshare.lang('重发当前完整名单','Resend roster') if groups[k].get('owner')==card(self.st.me) else keyshare.lang('申请更换我的公钥','Change my key'))
+                manage_btn.config(text=i18n.lang('重发当前完整名单','Resend roster') if groups[k].get('owner')==card(self.st.me) else i18n.lang('申请更换我的公钥','Change my key'))
             listing.bind('<<ListboxSelect>>',caption,add='+')
             caption()
 
@@ -400,8 +400,8 @@ class App:
         self.layout(tr('通讯录'),tr('输入姓名、拼音、首字母或邮箱查找联系人。双击联系人即可写信。'))
         row=frame(self.main);row.pack(fill='x',pady=(0,10))
         button(row,tr('＋ 添加联系人'),self.add,True).pack(side='right')
-        button(row,keyshare.lang('邮箱查找','Find by email'),lambda:keyshare.show(self,True)).pack(side='right',padx=8)
-        text(row,keyshare.lang('个人 ','People ')+str(len(self.st.book)),15,True).pack(side='left')
+        button(row,i18n.lang('邮箱查找','Find by email'),lambda:keyshare.show(self,True)).pack(side='right',padx=8)
+        text(row,i18n.lang('个人 ','People ')+str(len(self.st.book)),15,True).pack(side='left')
         button(row,self.group_title()+' '+str(len(self.st.data.get('groups',{}))),self.group_contacts).pack(side='left',padx=8)
         if not self.st.book:
             p=self.panel();text(p,tr('还没有联系人'),18,True).pack(anchor='w')
@@ -514,8 +514,8 @@ class App:
                     name.focus_set()
             tools=frame(p);tools.pack(side='bottom',fill='x',pady=(0,10))
             button(tools,tr('粘贴公钥'),paste_key).pack(side='left')
-            button(tools,keyshare.lang('识别二维码','Open QR image'),scan).pack(side='left',padx=8)
-            button(tools,keyshare.lang('识别剪贴板','Scan clipboard'),lambda:scan(True)).pack(side='left')
+            button(tools,i18n.lang('识别二维码','Open QR image'),scan).pack(side='left',padx=8)
+            button(tools,i18n.lang('识别剪贴板','Scan clipboard'),lambda:scan(True)).pack(side='left')
     def mycard(self):
         self.layout(tr('我的名片'),tr('把这张公开名片发给好友，让对方可以给你加密写信。'))
         p=self.panel();token=card(self.st.me)
@@ -535,8 +535,8 @@ class App:
         export=button(foot,tr('导出密钥'),self.transfer)
         export.configure(fg='#B42318',activeforeground='#B42318')
         export.pack(side='left',padx=(8,0))
-        button(foot,keyshare.lang('导出二维码','Save QR code'),lambda:qrshare.save(self.r,token)).pack(side='left',padx=8)
-        button(foot,keyshare.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
+        button(foot,i18n.lang('导出二维码','Save QR code'),lambda:qrshare.save(self.r,token)).pack(side='left',padx=8)
+        button(foot,i18n.lang('在线分享公钥','Share public key'),lambda:keyshare.show(self),True).pack(side='right')
     def transfer(self,importing=False):
         if self.writer or self.memo:return mb.showinfo(tr('请先处理草稿'),tr('请先关闭输入栏或备忘录。'),parent=self.r)
         Transfer(self,importing)
@@ -636,13 +636,13 @@ class App:
             else:author,plain=self.st.decrypt(content)
         except Exception:
             if not quiet and content.strip().startswith('MJG1.'):
-                mb.showwarning('MiJian',keyshare.lang('无法读群信。请确认你在收件名单中，密文完整且名片未更换。','Cannot open group message. Check membership, key and ciphertext.'))
+                mb.showwarning('MiJian',i18n.lang('无法读群信。请确认你在收件名单中，密文完整且名片未更换。','Cannot open group message. Check membership, key and ciphertext.'))
                 return
             if not quiet:mb.showwarning(tr('未能解密'),tr('请复制完整的 MJN1. 备忘录，或发给本机的 MJA1. / MJK1. 密文。'))
             return
         self.clear_result()
         if self.popup and self.popup.winfo_exists():self.popup.destroy()
-        if content.strip().startswith('MJG1.'):author=keyshare.lang('群信 · ','Group · ')+author
+        if content.strip().startswith('MJG1.'):author=i18n.lang('群信 · ','Group · ')+author
         if group:
             self.popup=inputbar.read_bar(self,author,plain,d.foreground(),group)
         else:self.popup=inputbar.read_bar(self,author,plain,d.foreground())
@@ -738,11 +738,11 @@ class App:
             import webbrowser
             toggle(tr('启动时检查更新'),'updates')
             p=self.panel()
-            text(p,keyshare.lang('macOS 测试版 · 手动更新','macOS beta · Manual updates'),16,True).pack(anchor='w')
+            text(p,i18n.lang('macOS 测试版 · 手动更新','macOS beta · Manual updates'),16,True).pack(anchor='w')
             self.status_label=text(p,self.status,14,False,BLUE,wraplength=480)
             self.status_label.pack(anchor='w')
-            button(p,tr('取消更新') if self.busy else keyshare.lang('检查更新','Check for updates'),self.cancel_update if self.busy else lambda:self.check(True)).pack(side='left',padx=(0,8))
-            button(p,keyshare.lang('查看 Mac 下载与版本','Mac releases'),lambda:webbrowser.open('https://github.com/ByteZenith-cpu/MiJian-Crypto/releases') if not network.blocked else None).pack(side='left',pady=8)
+            button(p,tr('取消更新') if self.busy else i18n.lang('检查更新','Check for updates'),self.cancel_update if self.busy else lambda:self.check(True)).pack(side='left',padx=(0,8))
+            button(p,i18n.lang('查看 Mac 下载与版本','Mac releases'),lambda:webbrowser.open('https://github.com/ByteZenith-cpu/MiJian-Crypto/releases') if not network.blocked else None).pack(side='left',pady=8)
             return
         toggle(tr('启动时检查更新'),'updates')
         p=self.panel();text(p,tr('在线更新'),18,True).pack(fill='x')

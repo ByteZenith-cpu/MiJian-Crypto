@@ -2,20 +2,16 @@
 from datetime import datetime
 from version import VERSION
 import math,json,multiprocessing as mp,re,time
-from urllib.request import Request,build_opener,HTTPRedirectHandler
+from urllib.request import Request
 from urllib.error import HTTPError
 import tkinter as tk
 from tkinter import messagebox as mb
-import network,i18n
+import network
+from i18n import lang
+from http_transport import open_request
 from core import code,card,public,raw,encode
 
 URL='https://api.mijian.fun/v1/'
-def lang(zh,en):
-    return en if i18n.language=='en' else zh
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self,*args):return None
-
 def request(path,data):
     if network.blocked:raise PermissionError()
     import sys
@@ -23,7 +19,7 @@ def request(path,data):
         import os,certifi
         os.environ['SSL_CERT_FILE']=certifi.where()
     req=Request(URL+path,json.dumps(data).encode(),{'Content-Type':'application/json','User-Agent':'MiJian/'+VERSION})
-    try:response=build_opener(NoRedirect()).open(req,timeout=12)
+    try:response=open_request(req,timeout=12)
     except HTTPError as err:response=err
     with response:
         value=json.loads(response.read(2049))
