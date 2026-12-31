@@ -4,6 +4,8 @@
 
 # 密笺 MiJian-Crypto · 微信聊天加密工具
 
+[手机版 GitHub 仓库](https://github.com/ByteZenith-cpu/MiJian-Mobile)
+
 **在密笺里写原文，在微信里发密文。好友复制后，点「读信」就能解密。**
 
 **密笺官方版永久免费。** 如遇冒充官方收费或虚假宣传，请向交易平台举报卖家。[官方网站](https://mijian.fun/)
