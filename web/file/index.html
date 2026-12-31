@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>文件解密 · 密笺</title><link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../policy.css"><link rel="stylesheet" href="file.css">
+<script defer src="../policy.js"></script><script defer src="file.js"></script>
+</head><body>
+<header><a class="brand" href="../"><img src="../icon.png" alt="" width="34" height="34">密笺 MiJian</a>
+<select aria-label="语言 / Language"><option value="auto">自动 / Auto</option><option value="zh">简体中文</option><option value="en">English</option></select></header>
+<main><h1><span lang="zh">文件解密</span><span lang="en">Decrypt a file</span></h1>
+<p><span lang="zh">在浏览器本地处理，文件和口令不会上传。请在自己的设备上操作。</span><span lang="en">Files and passwords stay in your browser. Use your own device.</span></p>
+<article><section>
+<label for="file"><span lang="zh">选择密笺加密文件（.mjf）</span><span lang="en">Choose an encrypted MiJian file (.mjf)</span></label>
+<input type="file" id="file" accept=".mjf">
+<div id="credentials" hidden>
+<div id="keyfile" hidden>
+<p><span lang="zh">这是好友发给你的文件。请从「我的名片 → 导出密钥」选择加密导出，使用你自己的 .mjb 文件和导出密码。请勿把密钥文件发给他人。</span><span lang="en">For a file sent to you, use your own encrypted .mjb key from My card → Export keys. Never share the key file.</span></p>
+<label for="identity"><span lang="zh">我的加密密钥文件（.mjb）</span><span lang="en">My encrypted key file (.mjb)</span></label>
+<input type="file" id="identity" accept=".mjb">
+<label for="phrase"><span lang="zh">密钥导出密码</span><span lang="en">Key export password</span></label></div>
+<label id="personal" for="phrase"><span lang="zh">加密时设置的文件口令</span><span lang="en">File passphrase</span></label>
+<input type="password" id="phrase" autocomplete="off" maxlength="512">
+</div>
+<div class="actions"><button id="run" disabled><span lang="zh">解密文件</span><span lang="en">Decrypt</span></button>
+<button id="cancel" hidden><span lang="zh">取消</span><span lang="en">Cancel</span></button>
+<a id="result" hidden><span lang="zh">保存解密文件 ↓</span><span lang="en">Save decrypted file ↓</span></a></div>
+<progress id="progress" value="0" max="1"></progress><p role="status" id="status"></p>
+</section></article>
+<p><span lang="zh">超过 128 MiB 的文件请使用电脑端 Edge、Chrome 或密笺 Windows 客户端。在线解密只支持密笺 1.7.0 的 .mjf 文件。</span><span lang="en">For files over 128 MiB, use desktop Edge, Chrome or MiJian for Windows. This page supports MiJian 1.7.0 .mjf files.</span></p></main>
+<footer><a href="../"><span lang="zh">返回官网</span><span lang="en">Home</span></a><a href="../privacy/"><span lang="zh">隐私政策</span><span lang="en">Privacy</span></a><a href="licenses.txt">Open source licenses</a></footer>
+</body></html>

@@ -39,7 +39,12 @@ jobs:
               sums.append(m[field]+"  "+name)
           pathlib.Path("SHA256SUMS.txt").write_text("\n".join(sums)+"\n")
           PY
+          extra=()
+          if [[ -f source/web/file/MiJian-File.html ]]; then
+            (cd source/web/file && sha256sum MiJian-File.html) >> SHA256SUMS.txt
+            extra+=(source/web/file/MiJian-File.html)
+          fi
           minor="$(echo "${TAG#v}" | cut -d. -f1-2)"
           gh release create "$TAG" --repo "$REPO" --verify-tag --latest \
             --title "密笺 for Win $minor · $TAG" --notes-file source/RELEASE.md \
-            channel/MiJian-Setup.exe channel/MiJian.exe source/MiJian-Reader.html SHA256SUMS.txt channel/version.json channel/version.sig
+            channel/MiJian-Setup.exe channel/MiJian.exe source/MiJian-Reader.html SHA256SUMS.txt channel/version.json channel/version.sig "${extra[@]}"

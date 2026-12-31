@@ -3,7 +3,7 @@ from i18n import tr
 import i18n
 import tkinter as tk
 from tkinter import messagebox as mb
-from message_codec import card, seal
+
 import shortcuts as sc
 import network
 import account as cloud_ui
@@ -77,6 +77,8 @@ def home(self):
         control=button(row,title,action,action==self.toggle_global_bar)
         control.configure(font=(FONT,-13,'bold'),padx=5)
         control.pack(side='left',padx=(0,6))
+    if not MAC:
+        button(row,i18n.lang('密件','Files'),self.files,True).pack(side='left')
     text(p,tr('给自己写信时设置专用口令。换设备后，复制密文并点「读信」。'),13,False,GRAY).pack(fill='x',pady=(10,0))
     p=self.panel()
     missing=self.bindings.missing() if self.bindings else []
@@ -92,15 +94,18 @@ def home(self):
     tip=tr('写信栏「选联系人 → 框选群名、备注名或邮箱」') if 'Q' in missing or self.shortcuts['Q']==sc.OFF else self.key_label('Q')
     text(p,tr('用 ')+tip+tr(' 临时选人。写信默认沿用上次联系人。'),13,False,GRAY,wraplength=460).pack(fill='x',pady=(6,0))
     bar=frame(self.main);bar.pack(fill='x')
-    for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(tr('单机体验'),self.demo)]:
+    for title,action in [(tr('自定义快捷键'),self.edit_shortcuts),(i18n.lang('第一次使用','Getting started'),self.demo)]:
         button(bar,title,action).pack(side='left',padx=(0,7))
     if not MAC:
-        button(bar,i18n.lang('应用锁','App lock'),lambda:applock.configure(self)).pack(side='left')
+        lock = button(bar,i18n.lang('应用锁','App lock'),lambda:applock.configure(self))
+        lock.config(fg='#B32338',bg='#FDE9ED',activeforeground='#922235',activebackground='#F9D7DE')
+        lock.pack(side='left')
     text(bar,tr('已保存 %d 位联系人')%len(self.st.book),13,False,GRAY).pack(side='right')
 
 
 def demo(self):
-    self.decrypt(seal(tr('明天下午三点见面。☕️'),card(self.st.me),self.st.me))
+    from onboarding import show
+    show(self)
 
 
 def dialog(self,title,width,height):

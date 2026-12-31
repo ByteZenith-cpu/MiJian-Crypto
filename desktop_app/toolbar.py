@@ -1,5 +1,5 @@
 """A non-activating bar anchored to WeChat or the active monitor's work area."""
-from i18n import tr
+from i18n import tr, lang
 import tkinter as tk
 from PIL import Image, ImageTk
 import sys
@@ -7,10 +7,14 @@ if sys.platform=='darwin':import mac_native as d
 else:import desktop as d
 from compact_widgets import BLUE,INK,WHITE,FONT
 
+WIDTH = 257 if sys.platform != 'darwin' else 202
+CLOSE_X = WIDTH-25
+
+
 def toolbar_position(box,offset):
     x,y,width,height,dpi=box
     right,bottom=offset
-    return x+max(0,min(width-202,width-202-right)),y+max(0,min(height-42,height-42-bottom))
+    return x+max(0,min(width-WIDTH,width-WIDTH-right)),y+max(0,min(height-42,height-42-bottom))
 
 def global_box():
     left,top,right,bottom=d.active_work_area()
@@ -28,15 +32,18 @@ class Toolbar:
         w.withdraw()
         w.overrideredirect(True)
         w.attributes('-topmost',True)
-        w.geometry('202x42')
-        canvas=self.canvas=tk.Canvas(w,width=202,height=42,bg=WHITE,bd=0,highlightthickness=0)
+        w.geometry(f'{WIDTH}x42')
+        canvas=self.canvas=tk.Canvas(w,width=WIDTH,height=42,bg=WHITE,bd=0,highlightthickness=0)
         canvas.pack()
         self.icon=ImageTk.PhotoImage(app.img.resize((28,28),Image.Resampling.LANCZOS))
-        canvas.create_rectangle(0,0,201,41,outline='#B7BFE5')
+        canvas.create_rectangle(0,0,WIDTH-1,41,outline='#B7BFE5')
         canvas.create_image(22,21,image=self.icon)
-        canvas.create_line(153,11,153,31,fill='#DDE1F5')
+        canvas.create_line(WIDTH-49,11,WIDTH-49,31,fill='#DDE1F5')
         self.buttons=[]
-        for x,title in [(68,tr('写信')),(123,tr('读信')),(177,tr('关闭'))]:
+        actions=[(68,tr('写信')),(123,tr('读信'))]
+        if sys.platform!='darwin':actions.append((178,lang('密件','Files')))
+        actions.append((CLOSE_X,tr('关闭')))
+        for x,title in actions:
             rect=canvas.create_rectangle(x-24,6,x+24,36,fill=WHITE,width=0)
             canvas.create_text(x,21,tags="label"+str(x),text=title,font=(FONT,-14,'bold'),fill=BLUE if x==68 else INK)
             self.buttons.append((x,rect))
@@ -55,7 +62,8 @@ class Toolbar:
         app.r.after(200,self.poll)
 
     def refresh_language(self):
-        self.canvas.itemconfigure('label177',text=tr('关闭'))
+        self.canvas.itemconfigure('label'+str(CLOSE_X),text=tr('关闭'))
+        if sys.platform!='darwin':self.canvas.itemconfigure('label178',text=lang('密件','Files'))
         self.canvas.itemconfigure('label68',text=tr('写信'))
         self.canvas.itemconfigure('label123',text=tr('读信'))
 
@@ -94,9 +102,9 @@ class Toolbar:
         pt=toolbar_position(box,self.offsets['toolbar_pos' if h else 'global_pos'])
         if self.target==h and self.point==pt:return
         self.target,self.point=h,pt
-        self.win.geometry('202x42+%d+%d'%pt)
+        self.win.geometry(f'{WIDTH}x42+%d+%d'%pt)
         if not self.win.winfo_viewable():self.win.deiconify()
-        if sys.platform!="darwin":d.u.SetWindowPos(self.hwnd,-1,*pt,202,42,0x10)
+        if sys.platform!="darwin":d.u.SetWindowPos(self.hwnd,-1,*pt,WIDTH,42,0x10)
 
     def hover(self,e):
         x=e.x if e else -100
@@ -108,16 +116,18 @@ class Toolbar:
         if self.point is None:return
         if e.x<42:
             self.drag=(e.x,e.y)
-        elif e.x<153:
+        elif e.x<WIDTH-49:
             h=self.target
             # Never route a click to a different session after switching windows.
             if sys.platform!="darwin" and d.foreground()!=h:return
             self.hide()
+            action='B' if e.x<96 else 'C' if e.x<153 else 'files'
             if getattr(self.app,'locked',False):
-                self.app.gate.request('B' if e.x<96 else 'C')
+                self.app.gate.request(action)
                 return
-            if e.x<96:self.app.write_to(h)
-            else:self.app.decrypt()
+            if action=='B':self.app.write_to(h)
+            elif action=='C':self.app.decrypt()
+            else:self.app.files()
         elif getattr(self.app,"locked",False):self.app.gate.request()
         elif self.target:
             from tkinter import messagebox
@@ -139,7 +149,7 @@ class Toolbar:
         except ValueError:return self.hide()
         x,y,width,height,_=box
         key='toolbar_pos' if self.target else 'global_pos'
-        self.offsets[key]=[max(0,min(width-202,x+width-202-e.x_root+self.drag[0])),
+        self.offsets[key]=[max(0,min(width-WIDTH,x+width-WIDTH-e.x_root+self.drag[0])),
                            max(0,min(height-42,y+height-42-e.y_root+self.drag[1]))]
         self.show(self.target,box)
 

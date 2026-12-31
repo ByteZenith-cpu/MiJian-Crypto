@@ -330,7 +330,7 @@ EN = {
     '这张名片已由其他联系人使用': 'This card already belongs to another contact',
     '请填写唯一的姓名或备注': 'Use a unique name or nickname',
     '请填写清晰、唯一的姓名或备注': 'Use a short, unique name or nickname',
-    '这是你自己的名片。试用请点「单机体验」': 'This is your own card. Try the demo instead.',
+    '这是你自己的名片，请添加好友的名片': 'This is your own card. Add your friend’s card instead.',
     '已有同名联系人或相同公钥，请先检查通讯录': 'A contact with that name or public key already exists',
     '旧密钥 · 请让对方更新名片  /  ': 'Old key · Ask the sender to update your card  /  ',
     '键盘消息 · 无法核验发件人': 'Keyboard message · Sender unverified',

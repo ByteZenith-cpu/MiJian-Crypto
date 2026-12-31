@@ -53,7 +53,7 @@ def add(self,name,s,email=''):
     name=norm(name)
     need(name and len(name)<=48 and not any(unicodedata.category(c).startswith('C') for c in name),tr('请填写清晰、唯一的姓名或备注'))
     c=card(public(s))
-    need(c!=card(self.me),tr('这是你自己的名片。试用请点「单机体验」'))
+    need(c!=card(self.me),tr('这是你自己的名片，请添加好友的名片'))
     need(name not in self.book and all(f['card']!=c for f in self.book.values()),tr('已有同名联系人或相同公钥，请先检查通讯录'))
     book=dict(self.book)
     book[name]=dict(card=c,verified=False,email=contact_email(email))

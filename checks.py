@@ -49,7 +49,7 @@ def rotation_tests(a,b,m,ok):
 def bar_tests(app,peer,ok):
     import inputbar,toolbar
     assert desktop.bar_position(((-10,30),(-1920,0,0,1080)),500,90)==(-506,58)
-    assert toolbar.toolbar_position((100,20,900,700,96),[20,82])==(778,596)
+    assert toolbar.toolbar_position((100,20,900,700,96),[20,82])==(980-toolbar.WIDTH,596)
     test_menu=toolbar.Toolbar(app)
     assert not test_menu.target
     from unittest.mock import patch
@@ -63,13 +63,13 @@ def bar_tests(app,peer,ok):
         assert test_menu.point is None
         app.toggle_global_bar()
         test_menu.refresh()
-        assert test_menu.point==(-234,910) and core.State(app.st.path.parent).data['global_bar']
+        assert test_menu.point==(-32-toolbar.WIDTH,910) and core.State(app.st.path.parent).data['global_bar']
         frame.assert_not_called()
         current.return_value=123
         test_menu.press(click)
         write.assert_not_called()
         test_menu.refresh()
-        assert test_menu.target==123 and test_menu.point==(778,596)
+        assert test_menu.target==123 and test_menu.point==(980-toolbar.WIDTH,596)
         current.return_value=None
         test_menu.press(click)
         write.assert_not_called()
@@ -82,14 +82,14 @@ def bar_tests(app,peer,ok):
         current.return_value=123
         test_menu.refresh()
         assert test_menu.target==123
-        test_menu.press(SimpleNamespace(x=177,y=20))
+        test_menu.press(SimpleNamespace(x=toolbar.CLOSE_X,y=20))
         test_menu.refresh()
         assert test_menu.point is None and not core.State(app.st.path.parent).data['toolbar']
         app.st.data['toolbar']=True
         current.return_value=None
         app.toggle_global_bar()
         test_menu.refresh()
-        test_menu.press(SimpleNamespace(x=177,y=20))
+        test_menu.press(SimpleNamespace(x=toolbar.CLOSE_X,y=20))
         assert not app.global_bar.get() and test_menu.point is None
     ok('global bar, independent WeChat mode, monitor bounds, stale window, persistence')
     sent=[]

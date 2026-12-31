@@ -28,7 +28,7 @@ def run():
         assert a.locked
         with patch.object(toolbar.d,'foreground',return_value=None):
             bar=SimpleNamespace(point=(0,0),target=None,hide=Mock(),app=a)
-            for x,action in [(70,'B'),(120,'C')]:
+            for x,action in [(70,'B'),(120,'C'),(178,'files')]:
                 toolbar.Toolbar.press(bar,SimpleNamespace(x=x))
                 assert a.locked and g.action==action
                 g.cancel()

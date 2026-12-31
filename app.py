@@ -133,6 +133,12 @@ class App:
     def groups(self):
         return group_page.groups(self)
 
+    def files(self):
+        if self.locked:
+            return self.gate.request('files')
+        if not self.r.grab_current():
+            from file_window import FileWindow
+            return FileWindow(self)
     def demo(self):
         return shell_view.demo(self)
     def contacts(self, selected=None):

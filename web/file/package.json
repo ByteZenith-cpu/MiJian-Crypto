@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "@hpke/core": "1.7.5",
+    "@hpke/dhkem-x25519": "1.6.3",
+    "@noble/hashes": "1.8.0",
+    "esbuild": "0.25.12"
+  },
+  "scripts": {
+    "build": "esbuild ui.mjs --bundle --platform=browser --format=iife --minify --outfile=file.js"
+  }
+}

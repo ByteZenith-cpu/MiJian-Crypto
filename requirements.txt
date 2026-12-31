@@ -13,3 +13,4 @@ winrt-Windows.Globalization==4!10.0.28000.3231
 winrt-Windows.Storage.Streams==4!10.0.28000.3231
 winrt-Windows.Graphics.DirectX==4!10.0.28000.3231
 winrt-Windows.Graphics.DirectX.Direct3D11==4!10.0.28000.3231
+tkinterdnd2==0.4.3

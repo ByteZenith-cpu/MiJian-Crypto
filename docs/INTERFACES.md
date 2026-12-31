@@ -30,30 +30,31 @@
 - [`App.group_title(self)`](../app.py#L127)
 - [`App.group_contacts(self)`](../app.py#L130)
 - [`App.groups(self)`](../app.py#L133)
-- [`App.demo(self)`](../app.py#L136)
-- [`App.contacts(self, selected=None)`](../app.py#L138)
-- [`App.find_contact(self, done, query='', scanned=False)`](../app.py#L140)
-- [`App.dialog(self, title, width, height)`](../app.py#L142)
-- [`App.add(self, old=None, done=None, *, sender=None)`](../app.py#L144)
-- [`App.mycard(self)`](../app.py#L146)
-- [`App.transfer(self, importing=False)`](../app.py#L148)
-- [`App.reset_key(self)`](../app.py#L150)
-- [`App.forget_old(self)`](../app.py#L152)
-- [`App.update_card(self, name)`](../app.py#L154)
-- [`App.scan_recipient(self)`](../app.py#L156)
-- [`App.quick(self)`](../app.py#L158)
-- [`App.write_to(self, h)`](../app.py#L160)
-- [`App.compose(self, name, *, anchor=None)`](../app.py#L162)
-- [`App.decrypt(self, s=None, quiet=False)`](../app.py#L164)
-- [`App.auto_check(self)`](../app.py#L166)
-- [`App.set_network(self)`](../app.py#L168)
-- [`App.settings(self)`](../app.py#L170)
-- [`App.enable_install(self)`](../app.py#L172)
-- [`App.cancel_update(self, status=None)`](../app.py#L174)
-- [`App.check(self, force=False)`](../app.py#L176)
-- [`App.install(self)`](../app.py#L178)
+- [`App.files(self)`](../app.py#L136)
+- [`App.demo(self)`](../app.py#L142)
+- [`App.contacts(self, selected=None)`](../app.py#L144)
+- [`App.find_contact(self, done, query='', scanned=False)`](../app.py#L146)
+- [`App.dialog(self, title, width, height)`](../app.py#L148)
+- [`App.add(self, old=None, done=None, *, sender=None)`](../app.py#L150)
+- [`App.mycard(self)`](../app.py#L152)
+- [`App.transfer(self, importing=False)`](../app.py#L154)
+- [`App.reset_key(self)`](../app.py#L156)
+- [`App.forget_old(self)`](../app.py#L158)
+- [`App.update_card(self, name)`](../app.py#L160)
+- [`App.scan_recipient(self)`](../app.py#L162)
+- [`App.quick(self)`](../app.py#L164)
+- [`App.write_to(self, h)`](../app.py#L166)
+- [`App.compose(self, name, *, anchor=None)`](../app.py#L168)
+- [`App.decrypt(self, s=None, quiet=False)`](../app.py#L170)
+- [`App.auto_check(self)`](../app.py#L172)
+- [`App.set_network(self)`](../app.py#L174)
+- [`App.settings(self)`](../app.py#L176)
+- [`App.enable_install(self)`](../app.py#L178)
+- [`App.cancel_update(self, status=None)`](../app.py#L180)
+- [`App.check(self, force=False)`](../app.py#L182)
+- [`App.install(self)`](../app.py#L184)
 
-- [`main()`](../app.py#L180)
+- [`main()`](../app.py#L186)
 
 ## desktop_app/account.py
 
@@ -231,6 +232,48 @@
 - [`verified_card(result, email)`](../desktop_app/directory_client.py#L32)
 - [`valid_email(email)`](../desktop_app/directory_client.py#L38)
 - [`save_contact(st, email, token)`](../desktop_app/directory_client.py#L45)
+
+## desktop_app/file_codec.py
+
+### FileError
+
+
+### Cancelled
+
+
+- [`require(valid, reason='format')`](../desktop_app/file_codec.py#L33)
+- [`read_exact(stream, count)`](../desktop_app/file_codec.py#L38)
+- [`derive(phrase, salt)`](../desktop_app/file_codec.py#L44)
+- [`envelope(recipient, phrase)`](../desktop_app/file_codec.py#L48)
+- [`unwrap(mode, wrapped, phrase, identities)`](../desktop_app/file_codec.py#L57)
+### Header
+
+- [`Header.encoded(self)`](../desktop_app/file_codec.py#L79)
+- [`Header.total(self)`](../desktop_app/file_codec.py#L83)
+- [`Header.parse(cls, stream, length)`](../desktop_app/file_codec.py#L88)
+- [`Header.cipher(self, key, index)`](../desktop_app/file_codec.py#L95)
+
+- [`inspect(path)`](../desktop_app/file_codec.py#L102)
+- [`encrypt_record(stream, header, key, index, payload)`](../desktop_app/file_codec.py#L108)
+- [`decrypt_record(stream, header, key, index, size)`](../desktop_app/file_codec.py#L114)
+- [`open_header(stream, phrase, identities)`](../desktop_app/file_codec.py#L122)
+- [`process(source, target, *, decrypt=False, recipient=None, phrase='', identities=(), directory=False, progress=lambda done, total: None, cancelled=lambda: False)`](../desktop_app/file_codec.py#L131)
+
+## desktop_app/file_window.py
+
+### FileWindow
+
+- [`FileWindow.__init__(self, app)`](../desktop_app/file_window.py#L17)
+- [`FileWindow.destroyed(self, event)`](../desktop_app/file_window.py#L83)
+- [`FileWindow.close(self, event=None)`](../desktop_app/file_window.py#L87)
+- [`FileWindow.drop(self, event, decrypt)`](../desktop_app/file_window.py#L94)
+- [`FileWindow.choose(self, decrypt)`](../desktop_app/file_window.py#L101)
+- [`FileWindow.select_file(self, path, decrypt)`](../desktop_app/file_window.py#L105)
+- [`FileWindow.choose_contact(self)`](../desktop_app/file_window.py#L124)
+- [`FileWindow.refresh(self)`](../desktop_app/file_window.py#L135)
+- [`FileWindow.run(self)`](../desktop_app/file_window.py#L161)
+- [`FileWindow.poll(self)`](../desktop_app/file_window.py#L217)
+
 
 ## desktop_app/group_page.py
 
@@ -507,6 +550,10 @@
 - [`NoteWindow.finish(self, plain, cipher=None)`](../desktop_app/notewindow.py#L160)
 
 
+## desktop_app/onboarding.py
+
+- [`show(app)`](../desktop_app/onboarding.py#L7)
+
 ## desktop_app/policy_links.py
 
 - [`links(parent, offline, *, website=False)`](../desktop_app/policy_links.py#L17)
@@ -573,8 +620,8 @@
 - [`layout(self, name, sub)`](../desktop_app/shell_view.py#L55)
 - [`panel(self)`](../desktop_app/shell_view.py#L63)
 - [`home(self)`](../desktop_app/shell_view.py#L67)
-- [`demo(self)`](../desktop_app/shell_view.py#L102)
-- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L106)
+- [`demo(self)`](../desktop_app/shell_view.py#L106)
+- [`dialog(self, title, width, height)`](../desktop_app/shell_view.py#L111)
 
 ## desktop_app/shortcut_settings.py
 
@@ -639,20 +686,20 @@
 
 ## desktop_app/toolbar.py
 
-- [`toolbar_position(box, offset)`](../desktop_app/toolbar.py#L10)
-- [`global_box()`](../desktop_app/toolbar.py#L15)
+- [`toolbar_position(box, offset)`](../desktop_app/toolbar.py#L14)
+- [`global_box()`](../desktop_app/toolbar.py#L19)
 ### Toolbar
 
-- [`Toolbar.__init__(self, app)`](../desktop_app/toolbar.py#L20)
-- [`Toolbar.refresh_language(self)`](../desktop_app/toolbar.py#L57)
-- [`Toolbar.hide(self)`](../desktop_app/toolbar.py#L62)
-- [`Toolbar.poll(self)`](../desktop_app/toolbar.py#L67)
-- [`Toolbar.refresh(self)`](../desktop_app/toolbar.py#L71)
-- [`Toolbar.show(self, h, box)`](../desktop_app/toolbar.py#L93)
-- [`Toolbar.hover(self, e)`](../desktop_app/toolbar.py#L101)
-- [`Toolbar.press(self, e)`](../desktop_app/toolbar.py#L107)
-- [`Toolbar.move(self, e)`](../desktop_app/toolbar.py#L136)
-- [`Toolbar.release(self, e)`](../desktop_app/toolbar.py#L146)
+- [`Toolbar.__init__(self, app)`](../desktop_app/toolbar.py#L24)
+- [`Toolbar.refresh_language(self)`](../desktop_app/toolbar.py#L64)
+- [`Toolbar.hide(self)`](../desktop_app/toolbar.py#L70)
+- [`Toolbar.poll(self)`](../desktop_app/toolbar.py#L75)
+- [`Toolbar.refresh(self)`](../desktop_app/toolbar.py#L79)
+- [`Toolbar.show(self, h, box)`](../desktop_app/toolbar.py#L101)
+- [`Toolbar.hover(self, e)`](../desktop_app/toolbar.py#L109)
+- [`Toolbar.press(self, e)`](../desktop_app/toolbar.py#L115)
+- [`Toolbar.move(self, e)`](../desktop_app/toolbar.py#L146)
+- [`Toolbar.release(self, e)`](../desktop_app/toolbar.py#L156)
 
 
 ## desktop_app/transferwindow.py

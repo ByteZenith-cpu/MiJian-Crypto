@@ -170,7 +170,7 @@ class Gate:
         if self.win.winfo_viewable() and self.action and self.action!=action:
             self.password.delete(0,'end')
         self.action=action
-        self.win.title(t('密笺已锁定','MiJian locked')+' · '+{'B':t('写信','Write'),'C':t('读信','Read'),'Q':t('框选','Select'),'M':t('全局栏','Toolbar')}.get(action,'MiJian'))
+        self.win.title(t('密笺已锁定','MiJian locked')+' · '+{'files':t('密件','Files'),'B':t('写信','Write'),'C':t('读信','Read'),'Q':t('框选','Select'),'M':t('全局栏','Toolbar')}.get(action,'MiJian'))
         self.win.deiconify()
         self.win.lift()
         self.win.attributes('-topmost',True)
@@ -216,5 +216,6 @@ class Gate:
             if self.action=='sync':a.events.put(('sync',None))
             a.r.deiconify()
             a.r.lift()
+            if self.action=='files':a.files()
         if a.st.data.get('updates') and not a.offline.get():
             a.start_check=a.r.after(4200,a.auto_check)
