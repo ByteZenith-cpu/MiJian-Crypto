@@ -30,7 +30,7 @@ class Directory:
         w.bind('<Destroy>',lambda e:self.cleanup() if e.widget==w else None)
         text(p,title,22,True).pack(anchor='w')
         hint=(lang('向 api.mijian.fun 查询完整邮箱。找到新公钥后将自动保存到本地通讯录。请通过电话核对安全码。','Search api.mijian.fun by exact email. New contacts are saved automatically. Compare the safety code by phone.')
-              if lookup else lang('邮箱交由 Brevo 发送验证码。发布后，知道邮箱的人可查到你的公钥。重新发布将替换旧记录并重新计时。撤回或到期不影响已保存的副本。','Brevo delivers the code. Anyone who knows the email can look up the key. Publishing replaces any old key and restarts the 30 days. Saved copies remain after expiry or revocation.'))
+              if lookup else lang('邮箱交由 Brevo 发送验证码。发布后，知道邮箱的人可查到你的公钥。重新发布将替换旧记录并重新计时 180 天。撤回或到期不影响已保存的副本。','Brevo delivers the code. Anyone who knows the email can look up the key. Publishing replaces any old key and restarts the 180 days. Saved copies remain after expiry or revocation.'))
         text(p,hint,14,False,GRAY,wraplength=510).pack(fill='x',pady=8)
         def entry(title):
             text(p,title,14,True).pack(anchor='w')
@@ -64,7 +64,7 @@ class Directory:
         self.status.pack(fill='x',pady=5)
         foot=frame(p);foot.pack(side='bottom',fill='x')
         button(foot,lang('关闭','Close'),self.close).pack(side='left')
-        self.submit=button(foot,lang('查看联系人','View contact') if lookup else lang('验证并发布 30 天','Verify & publish for 30 days'),self.finish,True)
+        self.submit=button(foot,lang('查看联系人','View contact') if lookup else lang('验证并发布 180 天','Verify & publish for 180 days'),self.finish,True)
         self.submit.pack(side='right')
         self.submit.config(state='disabled')
         self.address_text=tk.StringVar(w)
@@ -94,7 +94,7 @@ class Directory:
         records=dict(st.data.get('listings',{}))
         if expiry is None:records.pop(email,None)
         else:
-            if type(expiry)!=int or not time.time()<expiry<=time.time()+31*86400:raise ValueError()
+            if type(expiry)!=int or not time.time()<expiry<=time.time()+181*86400:raise ValueError()
             records[email]=dict(pub=self.pub,expiry=expiry)
         account=dict(st.data,listings=records,last_listing_mail=email if expiry else next(reversed(records),''))
         try:st.commit(account)
@@ -138,7 +138,7 @@ class Directory:
         self.submit.config(state='disabled')
         if action!='lookup':
             self.pin.delete(0,'end')
-            self.submit.config(text=lang('验证并撤回','Verify & revoke') if action=='revoke' else lang('验证并发布 30 天','Verify & publish for 30 days'))
+            self.submit.config(text=lang('验证并撤回','Verify & revoke') if action=='revoke' else lang('验证并发布 180 天','Verify & publish for 180 days'))
         self.send('lookup' if action=='lookup' else 'request',email,action)
 
     def finish(self):
@@ -153,7 +153,7 @@ class Directory:
         if not re.fullmatch('[0-9]{8}',pin):
             self.status.config(text=lang('请输入 8 位验证码。','Enter the 8-digit code.'));return
         message=(lang('将撤回此邮箱当前的在线公钥。','Remove the current listing for this address?') if action=='revoke' else
-            lang('将公开本机公钥 30 天，替换此邮箱之前的记录。','Publish this key for 30 days and replace any existing listing?')+'\n\n'+self.pub)
+            lang('将公开本机公钥 180 天，替换此邮箱之前的记录。','Publish this key for 180 days and replace any existing listing?')+'\n\n'+self.pub)
         if mb.askyesno('MiJian',email+'\n\n'+message,parent=self.win,default='no'):
             self.send('confirm',email,action,pin)
 
@@ -196,12 +196,13 @@ class Directory:
         if 'error' in res:
             if path=='lookup' and not self.lookup and res['error']=='missing':
                 self.remember(email)
-            errors={'code':('验证码错误、过期或已使用。','Incorrect, expired or used code.'),
+            errors={'upgrade':('请更新密笺后重试。','Please update MiJian.'),
+                    'code':('验证码错误、过期或已使用。','Incorrect, expired or used code.'),
                     'missing':('未找到有效公钥。','No active key found.'),
                     'limit':('请求过于频繁或已达上限，请稍后再试。','Rate limit reached. Try later.'),
                     'email':('请检查邮箱格式。','Check the email address.'),
                     'mail':('邮件发送失败，请稍后重试。','Email delivery failed. Try later.')}
-            self.status.config(text=lang(*errors[res['error']]))
+            self.status.config(text=lang(*errors.get(res['error'],('公钥服务暂不可用，请检查版本。','Directory unavailable. Check version.'))))
             return
         if path=='lookup':
             token=verified_card(res,email)
@@ -266,7 +267,7 @@ def hub(app):
     import webbrowser
     w,p=app.dialog(lang('分享和查找公钥','Share and find keys'),500,270)
     w.grab_set()
-    text(p,lang('登录不会自动分享公钥。发布后有效期为 30 天。','Sign-in does not publish your key. Listings last 30 days.'),15,wraplength=430).pack(pady=10)
+    text(p,lang('登录不会自动分享公钥。发布后有效期为 180 天。','Sign-in does not publish your key. Listings last 180 days.'),15,wraplength=430).pack(pady=10)
     def directory(lookup):
         w.destroy()
         show(app,lookup)

@@ -1,2 +1,2 @@
 import sys
-VERSION='1.5.2' if sys.platform=='darwin' else '1.7.0'
+VERSION='1.5.2' if sys.platform=='darwin' else '1.7.1'

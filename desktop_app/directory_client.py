@@ -8,7 +8,7 @@ from i18n import lang
 from http_transport import open_request
 from message_codec import code, card, public, raw, encode
 
-URL='https://api.mijian.fun/v1/'
+URL='https://api.mijian.fun/v2/'
 def request(path,data):
     if network.blocked:raise PermissionError()
     import sys
@@ -30,7 +30,7 @@ def worker(pipe,path,data):
     finally:pipe.close()
 
 def verified_card(result,email):
-    if result['email']!=email or not time.time()<result['expiry']<=time.time()+31*86400:raise ValueError()
+    if type(result['expiry'])!=int or result['email']!=email or not time.time()<result['expiry']<=time.time()+181*86400:raise ValueError()
     token=card(public(result['pub']))
     if encode(raw(public(token)))!=result['pub']:raise ValueError()
     return token

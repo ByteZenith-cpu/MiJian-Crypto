@@ -562,7 +562,10 @@ def directory_tests(app,peer,ok):
     assert st.book=={mail:dict(card=token,verified=True,email=mail)}
     result=dict(email=mail,pub=core.encode(core.raw(peer.me)),expiry=int(time.time())+600)
     assert keyshare.verified_card(result,mail)==core.card(peer.me)
-    for bad in (dict(result,email='wrong@example.org'),dict(result,expiry=1),dict(result,pub='bad')):
+    for days in (30,180):
+        assert keyshare.verified_card(dict(result,expiry=int(time.time())+days*86400),mail)==core.card(peer.me)
+    for bad in (dict(result,email='wrong@example.org'),dict(result,expiry=1),dict(result,pub='bad'),
+                dict(result,expiry=int(time.time())+182*86400),dict(result,expiry='invalid')):
         try:keyshare.verified_card(bad,mail)
         except ValueError:pass
         else:raise AssertionError('bad result')
@@ -592,8 +595,8 @@ def directory_tests(app,peer,ok):
         assert core.State(app.st.path.parent).data['listings'][mail]['expiry']==expiry
         form=keyshare.Directory(app,False)
         assert form.address()==mail and ('续期' if language=='zh' else 'Renew') in form.record['text']
-        form.result('confirm',mail,'publish',dict(action='publish',expiry=expiry+86400*28))
-        assert app.st.data['listings'][mail]['expiry']==expiry+86400*28
+        form.result('confirm',mail,'publish',dict(action='publish',expiry=expiry+86400*179))
+        assert app.st.data['listings'][mail]['expiry']==expiry+86400*179
         form.result('confirm',mail,'revoke',dict(action='revoke',expiry=0))
         assert not form.record['text'] and not app.st.data['listings']
         form.result('lookup',mail,'lookup',dict(result,pub=form.pub))

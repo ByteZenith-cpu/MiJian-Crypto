@@ -8,11 +8,15 @@
 
 | 路径 | 额外字段 | 成功响应 |
 |---|---|---|
-| /v1/lookup | 无 | email、pub、expiry，查无记录返回 404 |
-| /v1/request | action、pub | sent 为 true |
-| /v1/confirm | 相同的 action、pub 和八位字符串 code | action、expiry |
+| /v2/lookup | 无 | email、pub、expiry，查无记录返回 404 |
+| /v2/request | action、pub | sent 为 true |
+| /v2/confirm | 相同的 action、pub 和八位字符串 code | action、expiry |
 
-发布或续期用 `publish`，pub 填原始公钥的 Base64 编码。撤回用 `revoke`，pub 填空字符串。验证码绑定邮箱、操作和公钥。expiry 为 Unix 秒，发布有效期 30 天，撤回返回 0。查询结果需要核对邮箱、公钥格式和有效期。公钥有变化时请先与本人核对。
+发布或续期用 `publish`，pub 填原始公钥的 Base64 编码。撤回用 `revoke`，pub 填空字符串。验证码绑定协议版本、邮箱、操作和公钥。expiry 为 Unix 秒，发布、续期和换钥从验证确认起统一有效 180 天（15,552,000 秒），撤回返回 0。查询结果需要核对邮箱、公钥格式和有效期。公钥有变化时请先与本人核对。
+
+完整邮箱精确查询。无自选期限。既有 30 天记录保留原 expiry。v1 仍可撤回、查询剩余不超过 31 天的记录。v1 发布、续期和查询超过校验上限的记录返回 HTTP 409，error 为 upgrade。旧客户端可能只显示通用错误。验证码 600 秒有效，版本间不可复用。
+
+网页 GET /v2/web 获取 version、sitekey、management。POST /v2/web 查询，POST /v2/web/request 与 /v2/web/confirm 管理。每次 POST 另传独立 Turnstile token，来源 https://mijian.fun，action 分别为 lookup 和 manage_key。旧网页同路径 v1 遵循旧版限制。
 
 ## 云同步 · https://sync.mijian.fun
 

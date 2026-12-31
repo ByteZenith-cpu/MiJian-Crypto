@@ -12,7 +12,7 @@
 
 MiJian is an open-source desktop app for encrypting text before you send it via WeChat or email.
 
-**[Windows 1.7.0 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
+**[Windows 1.7.1 · 下载 EXE](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/latest/download/MiJian-Setup.exe)**　·　**[Mac 1.5.2 · 下载通用 DMG](https://github.com/ByteZenith-cpu/MiJian-Crypto/releases/download/mac-v1.5.2-beta.1/MiJian-universal.dmg)**
 
 Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
@@ -86,7 +86,7 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 
 1.5.2 会在本机记住已发布的邮箱和到期时间，剩余 7 天内提示续期。此前发布的公钥或其他设备上的更改，请在「分享和查找公钥」输入原邮箱，点击「查到期日」同步。
 
-1. 在「我的名片 → 分享和查找公钥」填写邮箱，获取验证码并验证发布。没收到邮件时请检查**垃圾邮件**。发布后，知道完整邮箱的人可在 30 天内查到你的公钥。
+1. 在「我的名片 → 分享和查找公钥」填写邮箱，获取验证码并验证发布。没收到邮件时请检查**垃圾邮件**。发布后，知道完整邮箱的人可在 180 天内查到你的公钥。验证续期或换钥后重新计时，可随时验证撤回。旧记录按原到期日失效。
 2. 好友在「通讯录 → 邮箱查找」输入你的完整邮箱，点「查找并保存」。新联系人自动保存在本机，标记为「未核对」。重复公钥不会重复添加，同邮箱换钥不会自动覆盖。建议通过电话或当面核对安全码。
 3. 想提前下架，在「分享和查找公钥」点「撤回公钥」，用新验证码确认。撤回和到期都不会删除别人已保存的副本。
 
@@ -189,6 +189,12 @@ Windows 10 / 11 x64　·　macOS（Apple 芯片和 Intel）　·　MIT 开源
 加解密在本机完成，日常收发不经过密笺服务器。1.6.4 不记录聊天正文，群名单可单独同步。HPKE 对[重放的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.3)和[前向保密的限制](https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4)也适用于当前的好友消息格式。
 
 </details>
+
+## Windows 1.7.1 · 公钥目录有效期延长至 180 天
+
+- 新发布、主动续期或换钥后，从邮箱验证确认时起可查询 180 天。可随时验证撤回。
+- 已发布的 30 天记录按原日期到期。想延长有效期，请打开「我的名片 → 分享和查找公钥」主动续期。
+- 旧版发布或查询长期公钥时可能提示服务错误，请先升级。登录会话和云同步规则保持原样。
 
 ## Windows 1.7.0 · 密件与第一次使用
 
