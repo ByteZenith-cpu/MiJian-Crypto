@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.7.0",
-  "size": 26079104,
+  "version": "1.7.1",
+  "size": 26079008,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "e8201b06821f5d58f5e8bf0bf35aba86630105107503448b7434a95dc59d3c9d",
-  "setup_sha256": "c846aeb47c4babc482e9e8a50ead41ff030091f84b90353c68e639a7b70ea4a3",
-  "notes": "新增密件，支持拖放文件、个人口令和好友公钥加密。首页新增第一次使用图解，应用锁改为红色。"
+  "sha256": "2e349af796c50e6a28825f618eff799d4058d9918e515289cdcacc4841dd4105",
+  "setup_sha256": "6a5f0534cd1fbb48dd4244c2af9439622272b24b101457f3f7e1fbbd38f39135",
+  "notes": "公钥目录升级：新发布、续期或换钥验证后有效 180 天，旧记录保留原到期日。"
 }
