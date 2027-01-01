@@ -1,9 +1,9 @@
 {
   "app": "mijian-windows-x64",
-  "version": "1.7.1",
-  "size": 26079008,
+  "version": "1.7.2",
+  "size": 26397359,
   "reader_sha256": "dec4394f89cf71c240284d48407c14c7334166b1b8d042a16ea6402b923f7826",
-  "sha256": "2e349af796c50e6a28825f618eff799d4058d9918e515289cdcacc4841dd4105",
-  "setup_sha256": "6a5f0534cd1fbb48dd4244c2af9439622272b24b101457f3f7e1fbbd38f39135",
-  "notes": "公钥目录升级：新发布、续期或换钥验证后有效 180 天，旧记录保留原到期日。"
+  "sha256": "4c16332ea6325bf1ae968da86e9039209fc3228df2ef571fea5aecce6eabdca6",
+  "setup_sha256": "6a1c605e480004e2d542fe66b45e941c5bff2efdcc2532706ba360943524745f",
+  "notes": "私信和群信读信栏新增「复制正文」，点击后复制完整正文。"
 }
