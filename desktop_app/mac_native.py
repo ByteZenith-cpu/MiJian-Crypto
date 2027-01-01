@@ -53,9 +53,10 @@ def position_bar(win,anchor):
 def GetClipboardSequenceNumber():
     return A.NSPasteboard.generalPasteboard().changeCount()
 
-def clipboard(limit=4096):
+def clipboard(limit=4096,*,strip=True):
     value=A.NSPasteboard.generalPasteboard().stringForType_(A.NSPasteboardTypeString)
-    return str(value).strip() if value and len(value)<=limit else ''
+    if not value or len(value)>limit:return ''
+    return str(value).strip() if strip else str(value)
 
 def copy(value):
     p=A.NSPasteboard.generalPasteboard()

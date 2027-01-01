@@ -109,7 +109,7 @@ async def recognize(image):
         need(len(lines)<=1,tr('请只框选一行群名、备注名或邮箱'))
         if lines:return lines[0]
     raise ValueError(tr('未识别到姓名或邮箱'))
-def clipboard(limit=4096):
+def clipboard(limit=4096,*,strip=True):
     if not u.OpenClipboard(None):return ''
     try:
         handle=w.HANDLE(u.GetClipboardData(13))
@@ -118,6 +118,8 @@ def clipboard(limit=4096):
         if n<4 or n>2*(limit+8):return ''
         addr=k.GlobalLock(handle)
         if not addr:return ''
-        try:return c.wstring_at(addr,n//2).partition('\0')[0].strip()
+        try:
+            value=c.wstring_at(addr,n//2).partition('\0')[0]
+            return value.strip() if strip else value
         finally:k.GlobalUnlock(handle)
     finally:u.CloseClipboard()

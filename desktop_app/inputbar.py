@@ -1,5 +1,5 @@
 """Only the user's selected Windows IME and this focused field receive the draft."""
-import group_session, reading
+import group_session, reading, notes
 from bar_drag import Placement
 from message_limits import capacity
 from i18n import tr, lang
@@ -72,6 +72,25 @@ def read_bar(app,author,body,h,group=None,*,private=None):
     t.insert('1.0',body)
     t.config(state='disabled')
     reading.pack_text(t,panel)
+    copy_row=tk.Frame(w,bg=WHITE)
+    copy_row.pack(fill='x',padx=10,pady=(0,6))
+    status=label(copy_row,'',12,BLUE,wraplength=260,justify='left')
+    status.pack(side='left')
+    def copy_body():
+        status.config(text='',fg=BLUE)
+        limit=max(notes.MAX_TEXT,len(body.encode('utf-16-le'))//2+body.count('\n')+8)
+        try:
+            app.copy(body)
+            actual=d.clipboard(limit,strip=False).replace('\r\n','\n')
+            copied=actual==body.replace('\r\n','\n')
+        except Exception:
+            copied=False
+        status.config(text=lang('已复制','Copied') if copied else lang('未确认复制成功，请重试','Copy not confirmed. Try again.'),
+                      fg=BLUE if copied else RED)
+        return copied
+    tk.Button(copy_row,text=lang('复制正文','Copy text'),command=copy_body,
+              font=(FONT,-13,'bold'),bg='#EBF1FC',fg=BLUE,activebackground='#DDE6FA',
+              relief='flat',cursor='hand2',padx=10,pady=3,bd=0).pack(side='right')
     if group:
         row=tk.Frame(w,bg=WHITE);row.pack(fill='x',padx=10,pady=(0,8))
         def reply():

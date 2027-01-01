@@ -216,7 +216,7 @@
 - [`foreground()`](../desktop_app/desktop.py#L74)
 - [`frame(h)`](../desktop_app/desktop.py#L86)
 - [`recognize(image)`](../desktop_app/desktop.py#L90)
-- [`clipboard(limit=4096)`](../desktop_app/desktop.py#L112)
+- [`clipboard(limit=4096, *, strip=True)`](../desktop_app/desktop.py#L112)
 
 ## desktop_app/desktop_events.py
 
@@ -361,22 +361,22 @@
 - [`read_bar(app, author, body, h, group=None, *, private=None)`](../desktop_app/inputbar.py#L60)
 ### InputBar
 
-- [`InputBar.__init__(self, app, h=None, name=None, *, anchor=None)`](../desktop_app/inputbar.py#L98)
-- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L147)
-- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L151)
-- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L156)
-- [`InputBar.reply_to(self, name, sender)`](../desktop_app/inputbar.py#L163)
-- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L182)
-- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L205)
-- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L218)
-- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L225)
-- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L235)
-- [`InputBar.search(self)`](../desktop_app/inputbar.py#L238)
-- [`InputBar.add(self)`](../desktop_app/inputbar.py#L241)
-- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L244)
-- [`InputBar.close(self)`](../desktop_app/inputbar.py#L254)
-- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L262)
-- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L269)
+- [`InputBar.__init__(self, app, h=None, name=None, *, anchor=None)`](../desktop_app/inputbar.py#L117)
+- [`InputBar.on_key(self, event)`](../desktop_app/inputbar.py#L166)
+- [`InputBar.fallback(self, reason)`](../desktop_app/inputbar.py#L170)
+- [`InputBar.no_match(self, reason)`](../desktop_app/inputbar.py#L175)
+- [`InputBar.reply_to(self, name, sender)`](../desktop_app/inputbar.py#L182)
+- [`InputBar.select(self, name, previous=False)`](../desktop_app/inputbar.py#L201)
+- [`InputBar.validate(self)`](../desktop_app/inputbar.py#L224)
+- [`InputBar.changed(self, event=None)`](../desktop_app/inputbar.py#L237)
+- [`InputBar.resize(self)`](../desktop_app/inputbar.py#L244)
+- [`InputBar.groups(self)`](../desktop_app/inputbar.py#L254)
+- [`InputBar.search(self)`](../desktop_app/inputbar.py#L257)
+- [`InputBar.add(self)`](../desktop_app/inputbar.py#L260)
+- [`InputBar.open_picker(self, dialog, adding=False)`](../desktop_app/inputbar.py#L263)
+- [`InputBar.close(self)`](../desktop_app/inputbar.py#L273)
+- [`InputBar.cancel(self, event=None)`](../desktop_app/inputbar.py#L281)
+- [`InputBar.send(self, event=None)`](../desktop_app/inputbar.py#L288)
 
 
 ## desktop_app/keyeditor.py
@@ -433,32 +433,32 @@
 - [`input_anchor(h=None)`](../desktop_app/mac_native.py#L36)
 - [`position_bar(win, anchor)`](../desktop_app/mac_native.py#L41)
 - [`GetClipboardSequenceNumber()`](../desktop_app/mac_native.py#L53)
-- [`clipboard(limit=4096)`](../desktop_app/mac_native.py#L56)
-- [`copy(value)`](../desktop_app/mac_native.py#L60)
-- [`recognize(image)`](../desktop_app/mac_native.py#L65)
-- [`enabled()`](../desktop_app/mac_native.py#L81)
-- [`set_enabled(value)`](../desktop_app/mac_native.py#L82)
+- [`clipboard(limit=4096, *, strip=True)`](../desktop_app/mac_native.py#L56)
+- [`copy(value)`](../desktop_app/mac_native.py#L61)
+- [`recognize(image)`](../desktop_app/mac_native.py#L66)
+- [`enabled()`](../desktop_app/mac_native.py#L82)
+- [`set_enabled(value)`](../desktop_app/mac_native.py#L83)
 ### MenuActions
 
-- [`MenuActions.choose_(self, sender)`](../desktop_app/mac_native.py#L94)
+- [`MenuActions.choose_(self, sender)`](../desktop_app/mac_native.py#L95)
 
 ### Tray
 
-- [`Tray.__init__(self, events, icon)`](../desktop_app/mac_native.py#L99)
-- [`Tray.refresh_language(self)`](../desktop_app/mac_native.py#L106)
-- [`Tray.stop(self)`](../desktop_app/mac_native.py#L115)
+- [`Tray.__init__(self, events, icon)`](../desktop_app/mac_native.py#L100)
+- [`Tray.refresh_language(self)`](../desktop_app/mac_native.py#L107)
+- [`Tray.stop(self)`](../desktop_app/mac_native.py#L116)
 
 ### Pair
 
 
-- [`four(s)`](../desktop_app/mac_native.py#L124)
+- [`four(s)`](../desktop_app/mac_native.py#L125)
 ### NativeWindow
 
-- [`NativeWindow.__init__(self, events)`](../desktop_app/mac_native.py#L130)
-- [`NativeWindow.receive(self, _, event, user)`](../desktop_app/mac_native.py#L137)
-- [`NativeWindow.register(self, slot, value)`](../desktop_app/mac_native.py#L142)
-- [`NativeWindow.release(self, slot)`](../desktop_app/mac_native.py#L151)
-- [`NativeWindow.close(self)`](../desktop_app/mac_native.py#L152)
+- [`NativeWindow.__init__(self, events)`](../desktop_app/mac_native.py#L131)
+- [`NativeWindow.receive(self, _, event, user)`](../desktop_app/mac_native.py#L138)
+- [`NativeWindow.register(self, slot, value)`](../desktop_app/mac_native.py#L143)
+- [`NativeWindow.release(self, slot)`](../desktop_app/mac_native.py#L152)
+- [`NativeWindow.close(self)`](../desktop_app/mac_native.py#L153)
 
 
 ## desktop_app/mac_store.py

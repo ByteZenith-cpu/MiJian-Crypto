@@ -17,6 +17,172 @@ def children(parent):
 def button(parent,title):
     return next(b for b in children(parent) if isinstance(b,(tk.Button,tk.Radiobutton)) and b['text']==title)
 
+def copy_controls(popup):
+    from i18n import lang
+    btn = button(popup, lang('复制正文', 'Copy text'))
+    status = next(w for w in children(btn.master) if isinstance(w, tk.Label))
+    return btn, status
+
+class SimClipboard:
+    """Simulate Win32 CF_UNICODETEXT with Tk's LF->CRLF conversion."""
+    def __init__(self):
+        self.writes = []
+        self.data = ''
+        self.copy_error = None
+        self.read_error = None
+        self.override = None
+    def copy(self, text):
+        if self.copy_error: raise self.copy_error
+        self.writes.append(text)
+        self.data = text.replace('\n', '\r\n') + '\0'
+    def read(self, limit=4096, *, strip=True):
+        if self.read_error: raise self.read_error
+        raw = self.override if self.override is not None else self.data
+        if len(raw.encode('utf-16-le')) > 2 * (limit + 8): return ''
+        value = raw.partition('\0')[0]
+        return value.strip() if strip else value
+
+def copy_body_checks(app, a, b, cards, r):
+    """Read-bar copy button: long/scrolled text, failures, languages, group decrypt and real clipboard."""
+    import inputbar, i18n, groupmail
+    from app_platform import d
+    sim = SimClipboard()
+    saved_copy, saved_lang = app.copy, i18n.language
+    with patch.object(inputbar.d, 'clipboard', side_effect=sim.read):
+        try:
+            app.copy = sim.copy
+            long_body = ('  开头  \n\n中文 English 123 ☕️🧪\n' * 220) + '  末尾行 \n'
+            assert len(long_body) > 4096
+            a.data.update(read_seconds=0, message_font=30)
+            popup = inputbar.read_bar(app, '很长的发件人名称' * 8, long_body, None)
+            r.after(100, r.quit)
+            r.mainloop()
+            btn, status = copy_controls(popup)
+            assert status['text'] == '' and not sim.writes
+            reader = next(w for w in children(popup) if isinstance(w, tk.Text))
+            assert int(reader['height']) > 2 and reader.yview()[1] < 1
+            reader.yview_moveto(1)
+            reader.tag_add('sel', '1.5', '1.20')
+            r.update()
+            assert reader.yview()[1] == 1 and reader.tag_ranges('sel')
+            btn.invoke()
+            assert status['text'] == '已复制' and sim.writes == [long_body]
+            assert sim.read(65536, strip=False).replace('\r\n', '\n') == long_body
+            btn.invoke()
+            assert sim.writes == [long_body, long_body] and status['text'] == '已复制'
+            assert popup.winfo_exists() and reader.get('1.0', 'end-1c') == long_body
+            assert status.winfo_reqwidth() + btn.winfo_reqwidth() + 20 <= popup.winfo_reqwidth()
+
+            for error in (tk.TclError('simulated clipboard lock'), RuntimeError('simulated write error')):
+                sim.copy_error = error
+                before = len(sim.writes)
+                btn.invoke()
+                assert status['text'] == '未确认复制成功，请重试' and len(sim.writes) == before
+                assert popup.winfo_exists()
+                sim.copy_error = None
+                btn.invoke()
+                assert status['text'] == '已复制' and len(sim.writes) == before + 1
+            sim.read_error = OSError('simulated read failure')
+            before = len(sim.writes)
+            btn.invoke()
+            assert status['text'] == '未确认复制成功，请重试' and len(sim.writes) == before + 1
+            sim.read_error = None
+            sim.override = '其他内容'
+            btn.invoke()
+            assert status['text'] == '未确认复制成功，请重试'
+            sim.override = None
+            btn.invoke()
+            assert status['text'] == '已复制'
+            popup.destroy()
+            sim.writes.clear()
+
+            i18n.set_language('en')
+            popup = inputbar.read_bar(app, 'Long sender name ' * 8, '  line one\n\nline two \n', None)
+            r.update()
+            btn, status = copy_controls(popup)
+            assert btn['text'] == 'Copy text' and status['text'] == '' and not sim.writes
+            btn.invoke()
+            assert status['text'] == 'Copied' and sim.writes == ['  line one\n\nline two \n']
+            sim.copy_error = tk.TclError('locked')
+            btn.invoke()
+            assert status['text'] == 'Copy not confirmed. Try again.'
+            sim.copy_error = None
+            btn.invoke()
+            assert status['text'] == 'Copied'
+            popup.destroy()
+            i18n.set_language('zh')
+
+            # Group message through the real decrypt entry, with a reply-all action.
+            sim.writes.clear()
+            import group_session
+            group_body = '  群信测试 ☕️\n\n第二行 English  \n'
+            item = a.data['groups']['项目小组']
+            roster = group_session.Group('项目小组', tuple(item['cards']), item['limit'], item['gid'], item['rev'])
+            app.decrypt(group_session.encrypt(a, roster, group_body))
+            r.update()
+            assert sim.writes == []
+            popup = app.popup
+            btn, status = copy_controls(popup)
+            assert button(popup, '回复全群')
+            btn.invoke()
+            assert sim.writes == [group_body] and status['text'] == '已复制'
+            assert popup.winfo_exists()
+            anchor = popup.anchor
+            with patch('inputbar.d.input_anchor', side_effect=AssertionError('reply used pointer')):
+                button(popup, '回复全群').invoke()
+                r.update()
+            assert app.writer and app.writer.anchor == anchor
+            app.writer.input_bar.cancel()
+            # Group message without a usable roster: copy button still present, no reply-all.
+            sim.writes.clear()
+            no_group_body = '  无回复对象  \n第二行\n'
+            app.decrypt(groupmail.seal_group(no_group_body, [core.card(a.me), cards[2]], b.me, 5))
+            r.update()
+            btn, status = copy_controls(app.popup)
+            assert not any(isinstance(w, tk.Button) and w['text'] == '回复全群' for w in children(app.popup))
+            btn.invoke()
+            assert sim.writes == [no_group_body] and status['text'] == '已复制'
+            # Invalid ciphertext: warning instead of a reader.
+            app.popup.destroy()
+            app.popup = None
+            with patch('tkinter.messagebox.showwarning'):
+                app.decrypt('MJA1.BAD')
+            r.update()
+            assert app.popup is None
+            assert sim.writes == [no_group_body]
+        finally:
+            i18n.set_language('zh')
+            app.copy = saved_copy
+
+    # Real Windows clipboard and paste round-trip with synthetic text.
+    import desktop
+    app.copy = lambda value: App.copy(app, value)
+    real_body = '  中文首行\n\n第二行 English ☕️\n尾行  \n'
+    limit = max(65536, len(real_body.encode('utf-16-le')) // 2 + real_body.count('\n') + 8)
+    try:
+        app.decrypt(core.seal(real_body, core.card(a.me), b.me))
+        r.update()
+        btn, status = copy_controls(app.popup)
+        assert status['text'] == ''
+        btn.invoke()
+        assert status['text'] == '已复制'
+        assert desktop.clipboard().replace('\r\n', '\n') == real_body.strip()
+        assert desktop.clipboard(limit, strip=False).replace('\r\n', '\n') == real_body
+        r.deiconify()
+        probe = tk.Text(r)
+        probe.pack()
+        probe.focus_force()
+        r.update()
+        probe.event_generate('<<Paste>>')
+        r.update()
+        assert probe.get('1.0', 'end-1c') == real_body
+        probe.destroy()
+        r.withdraw()
+        # Existing strip default remains unchanged.
+        assert desktop.clipboard(limit).replace('\r\n', '\n') == real_body.strip()
+    finally:
+        app.copy = saved_copy
+
 def run():
     with tempfile.TemporaryDirectory() as tmp:
         states=[core.State(Path(tmp)/str(i)) for i in range(11)]
@@ -132,6 +298,7 @@ def run():
             app.writer.placement.reset()
             assert 'writer_position' not in a.data
         assert Fixed((-1200,950),(-1280,0,0,1024)).position(600,200)==(-1200,824)
+        copy_body_checks(app, a, b, cards, r)
         r.update_idletasks()
         r.destroy()
         print('PASS MJG1, 3/5/6/10 members, reply-all, outsiders, tamper, limits, history, GUI')

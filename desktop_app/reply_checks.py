@@ -5,10 +5,23 @@ import tkinter as tk
 from unittest.mock import patch
 from app import App
 from core import State, card, seal, cipher, encode
-from group_checks import button, children, reject
+from group_checks import button, children, reject, copy_controls, SimClipboard
 
 
 def run():
+    """Keep the synthetic pointer near the work-area centre for deterministic bar placement."""
+    import ctypes as c, ctypes.wintypes as w
+    from app_platform import d as platform_d
+    point = w.POINT()
+    platform_d.u.GetCursorPos(c.byref(point))
+    platform_d.u.SetCursorPos(700, 500)
+    try:
+        _run()
+    finally:
+        platform_d.u.SetCursorPos(point.x, point.y)
+
+
+def _run():
     with tempfile.TemporaryDirectory() as tmp:
         me, a, b, stranger = [State(Path(tmp)/name) for name in ('me','a','b','stranger')]
         me.add('小林', card(a.me))
@@ -91,6 +104,131 @@ def run():
             for token in (anonymous, seal('试读', card(me.me), me.me)):
                 app.decrypt(token)
                 assert not any(isinstance(w,tk.Button) and '回复' in w['text'] for w in children(app.popup))
+            copy_body_checks(app, me, a, root)
         finally:
             root.destroy()
-        print('PASS private reply, draft preservation, recipient confirmation, contact save and cancellation, old key, self')
+        print('PASS private reply, draft preservation, recipient confirmation, contact save and cancellation, old key, self, copy body')
+
+
+def copy_body_checks(app, me, a, root):
+    """Private read-bar copy button across decrypt paths, keyboard/close/timer/lock and reply."""
+    import inputbar, desktop, desktop_events
+    sim = SimClipboard()
+    saved_copy = app.copy
+    with patch.object(inputbar.d, 'clipboard', side_effect=sim.read):
+        try:
+            app.copy = sim.copy
+            me.commit(dict(me.data, read_seconds=0, message_font=19, auto=False))
+            bodies = [
+                '  中文开头 \n\nEnglish mixed ☕️🧪  \n',
+                '  leading  \nline2\n\nlast line  ',
+                'A' * 900 + '\n' + '密' * 600 + ' ☕️\n',
+            ]
+            total = 0
+            for body in bodies:
+                token = seal(body, card(me.me), a.me)
+                assert len(token) <= 4096
+                app.decrypt(token)
+                root.update()
+                btn, status = copy_controls(app.popup)
+                assert status['text'] == '' and len(sim.writes) == total
+                reader = next(w for w in children(app.popup) if isinstance(w, tk.Text))
+                reader.tag_add('sel', '1.0', 'end-1c')
+                desktop_events.copy(app, 'sentinel')
+                before = desktop.clipboard(65536, strip=False)
+                reader.event_generate('<<Copy>>')
+                root.update()
+                assert desktop.clipboard(65536, strip=False) == before
+                assert len(sim.writes) == total
+                btn.invoke()
+                total += 1
+                assert len(sim.writes) == total and sim.writes[-1] == body
+                assert status['text'] == '已复制'
+                assert sim.read(65536, strip=False).replace('\r\n', '\n') == body
+                btn.invoke()
+                total += 1
+                assert len(sim.writes) == total and status['text'] == '已复制'
+                assert button(app.popup, '回复 小林')
+                app.popup.destroy()
+
+            # No reply target ("to self"): copy button still present.
+            self_body = '  给自己 ☕️\n\n第二行  '
+            app.decrypt(seal(self_body, card(me.me), me.me))
+            root.update()
+            btn, status = copy_controls(app.popup)
+            assert not any(isinstance(w, tk.Button) and '回复' in w['text'] for w in children(app.popup))
+            btn.invoke()
+            total += 1
+            assert sim.writes[-1] == self_body and status['text'] == '已复制'
+            app.popup.destroy()
+
+            # Esc and manual close must not write plaintext.
+            for closer in ('<Escape>', 'button'):
+                app.decrypt(seal('关闭不复制', card(me.me), a.me))
+                root.update()
+                popup = app.popup
+                btn, status = copy_controls(popup)
+                assert status['text'] == ''
+                if closer == '<Escape>':popup.event_generate('<Escape>')
+                else:button(popup, '×').invoke()
+                root.update()
+                assert not popup.winfo_exists() and len(sim.writes) == total
+
+            # Auto-read path driven by clipboard sequence and WeChat foreground.
+            me.commit(dict(me.data, auto=True))
+            auto_body = '  自动读信  \n第二行☕️\n'
+            token = seal(auto_body, card(me.me), a.me)
+            with (patch('desktop_events.u.GetClipboardSequenceNumber', return_value=app.last + 1),
+                  patch('desktop_events.d.foreground', return_value=123),
+                  patch('desktop_events.d.clipboard', return_value=token),
+                  patch('inputbar.d.input_anchor', return_value=((700, 500), (0, 0, 1707, 1019))),
+                  patch.object(app, 'tick')):
+                desktop_events.tick(app)
+            root.update()
+            assert app.popup and app.popup.winfo_exists() and len(sim.writes) == total
+            btn, status = copy_controls(app.popup)
+            btn.invoke()
+            total += 1
+            assert sim.writes[-1] == auto_body and status['text'] == '已复制'
+            app.popup.destroy()
+
+            # Locked state: queued hot key does not decrypt or write plaintext.
+            app.popup = None
+            app.locked = True
+            app.events.put(('hot', 'C'))
+            with patch('desktop_events.u.GetClipboardSequenceNumber', return_value=app.last + 5):
+                desktop_events.tick(app)
+            assert app.popup is None and len(sim.writes) == total
+            app.locked = False
+            me.commit(dict(me.data, auto=False))
+
+            # Copy then original reply action, without extra clipboard writes.
+            reply_body = '  回复前复制  \n第二行\n'
+            app.decrypt(seal(reply_body, card(me.me), a.me))
+            root.update()
+            btn, status = copy_controls(app.popup)
+            btn.invoke()
+            total += 1
+            assert sim.writes[-1] == reply_body and status['text'] == '已复制'
+            button(app.popup, '回复 小林').invoke()
+            root.update()
+            assert app.writer and app.writer.input_bar.token == card(a.me)
+            assert len(sim.writes) == total
+            app.writer.input_bar.cancel()
+
+            # Clicking copy refreshes status and does not extend the read timer.
+            me.commit(dict(me.data, read_seconds=1))
+            timed_body = '  定时关闭前复制  \n'
+            app.decrypt(seal(timed_body, card(me.me), a.me))
+            root.update()
+            popup = app.popup
+            btn, status = copy_controls(popup)
+            btn.invoke()
+            total += 1
+            assert sim.writes[-1] == timed_body and status['text'] == '已复制'
+            assert popup.winfo_exists() and me.data['read_seconds'] == 1
+            root.after(1200, root.quit)
+            root.mainloop()
+            assert not popup.winfo_exists()
+        finally:
+            app.copy = saved_copy
